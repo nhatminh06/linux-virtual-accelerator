@@ -103,3 +103,20 @@ references; close drops the file reference; worker completion frees commands;
 completion reservations bound the ring; worker drain precedes module teardown.
 No driver or UAPI changes are part of these milestones. Sanitizers and forced
 allocation failures remain future work; no campaign was started.
+
+
+## M4 concurrency and fault-handling qualification
+
+M4 preserves the M1–M3 historical baseline (28 existing result markers and 14
+CSV artifacts) and adds one strict `test_copy_fault` result. The existing
+`test_concurrent` marker now covers 30 deterministic shared-descriptor stress
+trials, concurrent submitters and readers, per-trial accepted/completed ID
+accounting, an independent client, duplicate-FD lifetime, and queue recovery.
+`test_saturation` reports its accepted, rejected, recovered, and close-pending
+counts. `docs/concurrency-ownership.md` records the ownership and copy semantics.
+
+The runtime runner records `M4_4_LOCAL_PASS` or `M4_4_HOSTED_PASS` only after the
+full 29-result/14-artifact protocol, exact kernel identity, clean candidate, and
+successful extraction. Hosted qualification must use the exact PR head SHA.
+Fault injection is separately gated: if the guest kernel omits
+`CONFIG_FAULT_INJECTION`, the decision is `M4_3_BLOCKED`, not an overall M4 pass.

@@ -19,6 +19,8 @@ int main(void)
 	errno = 0;
 	CHECK(ioctl(fd, _IO('X', 0), 0) == -1 && errno == ENOTTY);
 	errno = 0;
+	CHECK(ioctl(fd, VACCEL_IOC_SUBMIT, (void *)(uintptr_t)1) == -1 && errno == EFAULT);
+	errno = 0;
 	CHECK(ioctl(fd, VACCEL_IOC_ADD, (void *)(uintptr_t)1) == -1 && errno == EFAULT);
 	errno = 0;
 	CHECK(ioctl(fd, VACCEL_IOC_SUBMIT, &request) == -1 && errno == EINVAL);

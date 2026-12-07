@@ -33,8 +33,9 @@ mkdir -p "${staging}"/{dev,proc,sys,tmp,root,vaccel}
 cp "${root}/driver/vaccel.ko" "${root}/userspace/vaccel_client" \
 	"${root}/userspace/vaccel_bench" "${root}"/tests/test_basic \
 	"${root}"/tests/test_async "${root}"/tests/test_concurrent \
-	"${root}"/tests/test_invalid "${root}"/tests/test_saturation \
-	"${root}"/tests/test_compat32 "${root}/scripts/test-guest.sh" \
+	"${root}"/tests/test_invalid "${root}"/tests/test_copy_fault \
+	"${root}"/tests/test_saturation "${root}"/tests/test_compat32 \
+	"${root}/scripts/test-guest.sh" \
 	"${staging}/vaccel/"
 cp "${root}/userspace/guest-init" "${staging}/init"
 (cd "${staging}" && find . -print0 | cpio --null -o --format=newc 2>/dev/null) | gzip -9 >"${output}/initramfs.cpio.gz"

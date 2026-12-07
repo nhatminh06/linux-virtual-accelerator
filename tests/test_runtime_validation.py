@@ -52,7 +52,7 @@ class RuntimeControl(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'release'):
             self.module.qualify_log(self.log, 'different')
         summary = self.module.qualify_log(self.log, 'synthetic-test')
-        self.assertEqual(summary['observed_results'], 28)
+        self.assertEqual(summary['observed_results'], 29)
         self.log.write_text(complete_log())
         with self.assertRaisesRegex(ValueError, 'synthetic'):
             self.module.qualify_log(self.log, 'synthetic-test')
@@ -103,8 +103,8 @@ class RuntimeControl(unittest.TestCase):
             status = self.module.main()
         evidence = json.loads((output / 'evidence.json').read_text())
         self.assertEqual(status, 0, evidence.get('error'))
-        self.assertEqual(evidence['gate'], 'M3_LOCAL_PASS')
-        self.assertEqual(evidence['results']['observed_results'], 28)
+        self.assertEqual(evidence['gate'], 'M4_4_LOCAL_PASS')
+        self.assertEqual(evidence['results']['observed_results'], 29)
         self.assertEqual(len(list((output / 'artifacts').glob('*.csv'))), 14)
         self.assertTrue((output / 'summary.md').is_file())
         self.assertEqual([entry['exit_status'] for entry in evidence['commands']], [0] * 5)

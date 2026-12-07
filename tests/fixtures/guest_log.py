@@ -5,7 +5,7 @@ def complete_log():
     lines = ['SYNTHETIC HARNESS FIXTURE - NOT RUNTIME EVIDENCE',
              'VACCEL_GUEST_UNAME Linux synthetic-test x86_64']
     names = ['module_load', 'device_node', 'test_basic', 'test_async',
-             'test_concurrent', 'test_invalid', 'test_compat32', 'module_unload',
+             'test_concurrent', 'test_invalid', 'test_compat32', 'test_copy_fault', 'module_unload',
              'delayed_module_load', 'test_saturation', 'delayed_module_unload',
              'load_unload_20', 'benchmark_module_load']
     names += ['benchmark'] * 12

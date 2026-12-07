@@ -7,7 +7,7 @@ import re
 
 EXPECTED_RESULTS = collections.Counter({
     'module_load': 1, 'device_node': 1, 'test_basic': 1, 'test_async': 1,
-    'test_concurrent': 1, 'test_invalid': 1, 'test_compat32': 1,
+    'test_concurrent': 1, 'test_invalid': 1, 'test_compat32': 1, 'test_copy_fault': 1,
     'module_unload': 1, 'delayed_module_load': 1, 'test_saturation': 1,
     'delayed_module_unload': 1, 'load_unload_20': 1,
     'benchmark_module_load': 1, 'benchmark': 12,
@@ -97,7 +97,7 @@ def validate_log(path):
             shutdown = True
     if current or not final or not shutdown or guest is None:
         raise ValueError('truncated guest execution or missing guest identity')
-    return artifacts, {'expected_results': 28, 'observed_results': sum(results.values()),
+    return artifacts, {'expected_results': 29, 'observed_results': sum(results.values()),
                        'expected_artifacts': 14, 'observed_artifacts': len(artifacts),
                        'guest_kernel_release': guest[0], 'guest_architecture': guest[1],
                        'synthetic': 'SYNTHETIC HARNESS FIXTURE' in text}

@@ -51,6 +51,7 @@ class GuestLog(unittest.TestCase):
             'mismatched end': self.valid.replace(END, 'VACCEL_ARTIFACT_END /tmp/wrong.csv\n'),
             'duplicate test': self.valid.replace('VACCEL_RESULT test_basic PASS\n', 'VACCEL_RESULT test_basic PASS\n' * 2),
             'missing test': self.valid.replace('VACCEL_RESULT test_basic PASS\n', ''),
+            'missing new copy-fault test': self.valid.replace('VACCEL_RESULT test_copy_fault PASS\n', ''),
             'truncated': self.valid[:self.valid.index(END)],
             'missing final': self.valid.replace('VACCEL_FINAL PASS failures=0\n', ''),
             'missing shutdown': self.valid.replace('[1.0] reboot: Power down\n', ''),

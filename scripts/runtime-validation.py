@@ -165,7 +165,7 @@ def main():
                  str(args.output / 'serial.log'), str(args.output / 'artifacts')], 'extraction.log', 30)
         if evidence['git_status']:
             raise ValueError('dirty worktree: runtime ran, but cannot qualify an exact candidate commit')
-        evidence['gate'] = 'M3_HOSTED_PASS' if args.origin == 'hosted' else 'M3_LOCAL_PASS'
+        evidence['gate'] = 'M4_4_HOSTED_PASS' if args.origin == 'hosted' else 'M4_4_LOCAL_PASS'
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         evidence['error'] = str(error)
     finally:
