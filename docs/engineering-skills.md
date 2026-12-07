@@ -109,3 +109,23 @@ third-party skills were not activated.
 - **Installation:** all compatible skills were already installed at the
   versions above; none were downloaded or reinstalled. No project dependency
   changed.
+
+## M5 closure usage
+
+- **Superpowers v7.0.2:** systematic debugging traced the missing hosted config
+  artifact to upload-artifact's default dotfile exclusion. Exact PR heads,
+  hosted run SHAs, and the post-retarget diff were checked before merges. No
+  upstream KCSAN investigation was reopened.
+- **Ponytail 5.3.3:** kept the follow-up to visible config artifact handling,
+  sanitizer-symbol checks, execution bounds, and the owner decision record. No
+  kernel rebuild or driver feature was added.
+- **Graphify 0.9.92:** reused the verified guest build → init → QEMU → validator
+  dependency query; this closure changed evidence handling, not driver
+  architecture.
+- **Napkin v6.0.0:** recorded the dotfile artifact rule for future workflows.
+- **OpenAI security skill:** its Python web-framework guidance does not cover
+  Actions or kernel C. Manual review kept workflow paths explicit, permissions
+  read-only, and action/source inputs pinned; no unsupported skill coverage is
+  claimed.
+- **Installation:** existing official-source skill installations were reused;
+  no installer or dependency change was needed.

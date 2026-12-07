@@ -15,7 +15,7 @@ concurrency:
 jobs:
   kernel-a:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -24,8 +24,8 @@ jobs:
 
       - name: Install kernel and guest build tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y bc bison build-essential cpio curl dwarves flex \
+          timeout --signal=TERM --kill-after=5s 600s sudo apt-get update
+          timeout --signal=TERM --kill-after=5s 600s sudo apt-get install -y bc bison build-essential cpio curl dwarves flex \
             gcc-multilib libelf-dev libssl-dev qemu-system-x86 rsync xz-utils
 
       - name: Fetch pinned Linux source and prepare the matching Kbuild tree
@@ -46,6 +46,10 @@ jobs:
           echo "$CONFIG_SHA256  docs/evidence/m5.6-final/kernel-a.config" | sha256sum --check
           echo "$IMAGE_SHA256  .github/kernels/kernel-a-6.12.92.bzImage" | sha256sum --check
           echo "$SYMVERS_SHA256  .github/kernels/kernel-a-6.12.92.Module.symvers" | sha256sum --check
+          runner_gcc="$(gcc -dumpfullversion)"
+          dpkg --compare-versions "$runner_gcc" ge 5.1
+          archived_gcc="$(sed -n 's/^CONFIG_CC_VERSION_TEXT="\(.*\)"$/\1/p' \
+            docs/evidence/m5.6-final/kernel-a.config)"
           tar -xJf build/m5.6/kernel/linux-6.12.92.tar.xz \
             --strip-components=1 -C build/m5.6/kernel/source
           cp docs/evidence/m5.6-final/kernel-a.config build/m5.6/kernel/output/.config
@@ -53,11 +57,14 @@ jobs:
             build/m5.6/kernel/output/Module.symvers
           make -C build/m5.6/kernel/source O="$GITHUB_WORKSPACE/build/m5.6/kernel/output" \
             ARCH=x86_64 olddefconfig
-          for setting in CONFIG_KASAN=y CONFIG_UBSAN=y CONFIG_PROVE_LOCKING=y \
-            CONFIG_LOCKDEP=y CONFIG_SMP=y CONFIG_IA32_EMULATION=y CONFIG_COMPAT=y \
-            CONFIG_SERIAL_8250_CONSOLE=y CONFIG_FAULT_INJECTION=y CONFIG_FAILSLAB=y; do
+          for setting in CONFIG_KASAN=y CONFIG_KASAN_GENERIC=y CONFIG_UBSAN=y \
+            CONFIG_PROVE_LOCKING=y CONFIG_LOCKDEP=y CONFIG_SMP=y CONFIG_IA32_EMULATION=y \
+            CONFIG_COMPAT=y CONFIG_BLK_DEV_INITRD=y CONFIG_SERIAL_8250_CONSOLE=y \
+            CONFIG_DEBUG_FS=y CONFIG_FAULT_INJECTION=y CONFIG_FAULT_INJECTION_DEBUG_FS=y \
+            CONFIG_FAILSLAB=y CONFIG_RANDSTRUCT_NONE=y CONFIG_MODULES=y; do
             grep -Fx "$setting" build/m5.6/kernel/output/.config
           done
+          cp build/m5.6/kernel/output/.config build/m5.6/kernel/resolved.config
           timeout --signal=TERM --kill-after=5s 600s \
             make -C build/m5.6/kernel/source O="$GITHUB_WORKSPACE/build/m5.6/kernel/output" \
               ARCH=x86_64 modules_prepare > build/m5.6/kernel/prepare.log 2>&1
@@ -65,12 +72,16 @@ jobs:
             O="$GITHUB_WORKSPACE/build/m5.6/kernel/output" ARCH=x86_64 kernelrelease)"
           test "$release" = 6.12.92
           echo "$SYMVERS_SHA256  build/m5.6/kernel/output/Module.symvers" | sha256sum --check
+          resolved_config_sha256="$(sha256sum build/m5.6/kernel/resolved.config | cut -d' ' -f1)"
           {
             printf 'source_sha256=%s\n' "$SOURCE_SHA256"
             printf 'config_sha256=%s\n' "$CONFIG_SHA256"
+            printf 'resolved_config_sha256=%s\n' "$resolved_config_sha256"
             printf 'image_sha256=%s\n' "$IMAGE_SHA256"
             printf 'module_symvers_sha256=%s\n' "$SYMVERS_SHA256"
             printf 'kernel_release=%s\n' "$release"
+            printf 'archived_kernel_compiler=%s\n' "$archived_gcc"
+            printf 'hosted_module_compiler=gcc %s (Linux 6.12 minimum GCC 5.1)\n' "$runner_gcc"
           } > build/m5.6/kernel/inputs.txt
           echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "KDIR=$GITHUB_WORKSPACE/build/m5.6/kernel/output" >> "$GITHUB_ENV"
@@ -91,6 +102,15 @@ jobs:
           python3 scripts/runtime-validation.py --origin hosted --profile kernel-a \
             --concurrency-trials 30 --build-timeout 600 --boot-timeout 180 \
             --execution-timeout 300 --output build/m5.6/kernel-a-clean
+
+      - name: Verify rebuilt module has KASAN and UBSAN instrumentation
+        id: module-sanitizers
+        if: always() && steps.clean.outcome == 'success'
+        run: |
+          set -euo pipefail
+          nm -u driver/vaccel.ko > build/m5.6/kernel-a-clean/module-sanitizer-symbols.txt
+          grep -Eq '^[[:space:]]+U __asan_' build/m5.6/kernel-a-clean/module-sanitizer-symbols.txt
+          grep -Eq '^[[:space:]]+U __ubsan_handle_' build/m5.6/kernel-a-clean/module-sanitizer-symbols.txt
 
       - name: Run client allocation-failure regression
         id: fault-client
@@ -145,13 +165,15 @@ jobs:
         env:
           KERNEL: ${{ steps.inputs.outcome }}
           CLEAN: ${{ steps.clean.outcome }}
+          SANITIZERS: ${{ steps.module-sanitizers.outcome }}
           CLIENT: ${{ steps.fault-client.outcome }}
           COMMAND: ${{ steps.fault-command.outcome }}
         run: |
-          printf 'Pinned Kbuild preparation: %s\nClean instrumented campaign: %s\nClient allocation: %s\nCommand allocation: %s\n' \
-            "$KERNEL" "$CLEAN" "$CLIENT" "$COMMAND" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf 'Pinned Kbuild preparation: %s\nClean instrumented campaign: %s\nModule sanitizer instrumentation: %s\nClient allocation: %s\nCommand allocation: %s\n' \
+            "$KERNEL" "$CLEAN" "$SANITIZERS" "$CLIENT" "$COMMAND" | tee -a "$GITHUB_STEP_SUMMARY"
           test "$KERNEL" = success
           test "$CLEAN" = success
+          test "$SANITIZERS" = success
           test "$CLIENT" = success
           test "$COMMAND" = success
 
@@ -164,10 +186,11 @@ jobs:
             build/m5.6/kernel/source.sha256
             build/m5.6/kernel/prepare.log
             build/m5.6/kernel/inputs.txt
-            build/m5.6/kernel/output/.config
+            build/m5.6/kernel/resolved.config
             build/m5.6/kernel/output/Module.symvers
+            driver/vaccel.ko
             build/m5.6/kernel-a-clean/**
             build/m5.6/fault-client/**
             build/m5.6/fault-command/**
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30

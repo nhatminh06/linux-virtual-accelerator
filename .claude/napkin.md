@@ -30,6 +30,8 @@ Keep high-value repeatable guidance, dated with explicit actions; at most ten it
    Do instead: use a writable isolated clone in `/tmp` for branch work; never force writes into protected Git metadata.
 7. **[2026-12-06] Shared pollers can race on the last completion.**
    Do instead: after a bounded poll timeout, recheck the shared completion count before declaring a stall.
+8. **[2026-12-07] GitHub Actions upload-artifact excludes dotfiles by default.**
+   Do instead: copy required resolved `.config` files to a visible artifact name and list that path explicitly; avoid broad hidden-file upload globs.
 
 ## Domain guardrails
 1. **[2026-12-06] Character-device streams must not use unused file offsets.**
