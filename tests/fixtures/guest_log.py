@@ -1,7 +1,7 @@
 """Deterministic SYNTHETIC serial fixture; never driver runtime evidence."""
 
 
-def complete_log():
+def complete_log(trials=30):
     lines = ['SYNTHETIC HARNESS FIXTURE - NOT RUNTIME EVIDENCE',
              '[    0.379] kasan: KernelAddressSanitizer initialized',
              'VACCEL_GUEST_UNAME Linux synthetic-test x86_64',
@@ -15,12 +15,12 @@ def complete_log():
     names += ['benchmark'] * 12
     names += ['benchmark_multiclient_1', 'benchmark_multiclient_2', 'benchmark_module_unload']
     metrics = {
-        'test_concurrent': 'test_concurrent: PASS trials=30 submitters=4 readers=4 clients=2 '
+        'test_concurrent': f'test_concurrent: PASS trials={trials} submitters=4 readers=4 clients=2 '
                            'requests_per_trial=64 queue_capacity=64 '
-                           'shared_accepted=1920 shared_completed=1920 independent_accepted=30 '
-                           'independent_completed=30 recovery_accepted=30 recovery_completed=30 '
+                           f'shared_accepted={trials * 64} shared_completed={trials * 64} independent_accepted={trials} '
+                           f'independent_completed={trials} recovery_accepted={trials} recovery_completed={trials} '
                            'dup_lifetime_accepted=1 dup_lifetime_completed=1 rejected=0 '
-                           'duplicates=0 missing=0 unexpected=0 seeds=0x5eed0000-0x5eed001d',
+                           f'duplicates=0 missing=0 unexpected=0 seeds=0x5eed0000-0x{0x5eed0000 + trials - 1:x}',
         'test_copy_fault': 'test_copy_fault: PASS failed_copy_retained=1 retry_exactly_once=1 subsequent=1',
         'test_saturation': 'test_saturation: PASS accepted=65 rejected=1 recovered=1 pending_close=64',
     }

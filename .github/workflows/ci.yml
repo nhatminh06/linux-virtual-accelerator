@@ -65,7 +65,7 @@ jobs:
           # pull_request normally supplies a merge SHA; the checkout above uses the head.
           EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          python3 scripts/runtime-validation.py --origin hosted --output build/runtime/run \
+          python3 scripts/runtime-validation.py --origin hosted --profile ordinary --output build/runtime/run \
             --build-timeout 300 --boot-timeout 120 --execution-timeout 180
       - name: Upload qualification evidence and failure diagnostics
         if: always()

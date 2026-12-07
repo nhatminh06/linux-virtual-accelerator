@@ -46,6 +46,22 @@ class RuntimeControl(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.module.qualify_log(self.log, 'test')
 
+    def test_kernel_b_guest_requires_hundred_trials(self):
+        result = subprocess.run(['bash', str(ROOT / 'scripts/build-guest.sh')],
+                                env={**os.environ, 'VACCEL_PROFILE': 'kernel-b',
+                                     'VACCEL_CONCURRENCY_TRIALS': '30'},
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('at least 100 trials', result.stderr)
+
+    def test_module_kcsan_instrumentation_symbols(self):
+        with patch.object(self.module, 'capture', return_value=' U __kcsan_check_access\n U __tsan_read8'):
+            self.assertTrue(self.module.kcsan_instrumented('vaccel.ko'))
+        with patch.object(self.module, 'capture', return_value=' U __kcsan_check_access'):
+            self.assertFalse(self.module.kcsan_instrumented('vaccel.ko'))
+        with patch.object(self.module, 'capture', return_value=' U __tsan_read8'):
+            self.assertFalse(self.module.kcsan_instrumented('vaccel.ko'))
+
     def test_release_mismatch_and_synthetic_rejected(self):
         from fixtures.guest_log import complete_log
         self.log.write_text(complete_log().replace('SYNTHETIC HARNESS FIXTURE - NOT RUNTIME EVIDENCE\n', ''))
@@ -99,7 +115,7 @@ class RuntimeControl(unittest.TestCase):
                        'COMPAT_CC': 'gcc', 'PATH': str(repo / 'tools') + os.pathsep + os.environ['PATH'],
                        'CONTROL_LOG': str(fixture)}
         with patch.object(self.module, 'ROOT', repo), patch.dict(os.environ, environment), \
-             patch.object(sys, 'argv', ['runtime-validation.py', '--output', str(output)]), redirect_stdout(io.StringIO()):
+             patch.object(sys, 'argv', ['runtime-validation.py', '--profile', 'ordinary', '--output', str(output)]), redirect_stdout(io.StringIO()):
             status = self.module.main()
         evidence = json.loads((output / 'evidence.json').read_text())
         self.assertEqual(status, 0, evidence.get('error'))

@@ -16,7 +16,7 @@ On x86-64 Linux, with a configured build tree and its matching bootable image:
 ```sh
 KDIR=/path/to/matching/kernel-build KERNEL_IMAGE=/path/to/matching/vmlinuz \
   GUEST_CC=gcc COMPAT_CC=gcc \
-  python3 scripts/runtime-validation.py --output build/runtime-local
+  python3 scripts/runtime-validation.py --profile ordinary --output build/runtime-local
 ```
 
 The output directory must be new. On this project's x86-64-v4 host, use

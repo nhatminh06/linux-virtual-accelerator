@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import resource
 import signal
 import subprocess
@@ -49,8 +50,8 @@ def run_guest(command, log, boot_timeout, execution_timeout, env=None):
     return (124 if phase.endswith('timeout') else process.returncode), phase, time.monotonic() - start
 
 
-def qualify_log(path, release):
-    _, summary = validate_log(path)
+def qualify_log(path, release, profile='ordinary', trials=30):
+    _, summary = validate_log(path, profile, trials)
     if summary['synthetic']:
         raise ValueError('synthetic input cannot qualify runtime')
     if summary['guest_kernel_release'] != release or summary['guest_architecture'] != 'x86_64':
@@ -62,6 +63,12 @@ def capture(command):
     return subprocess.check_output(command, cwd=ROOT, text=True, stderr=subprocess.STDOUT).strip()
 
 
+def kcsan_instrumented(module):
+    symbols = capture(['nm', '-u', str(module)]).splitlines()
+    return ('__kcsan_check_access' in '\n'.join(symbols) and
+            any(re.search(r'__tsan_(?:read|write)', symbol) for symbol in symbols))
+
+
 def identity(path):
     path = Path(path).resolve()
     return {'path': str(path), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
@@ -71,16 +78,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='new evidence directory')
     parser.add_argument('--origin', choices=('local', 'hosted'), default='local')
+    parser.add_argument('--profile', choices=('ordinary', 'kernel-a', 'kernel-b'), required=True)
+    parser.add_argument('--concurrency-trials', type=int, default=30)
     parser.add_argument('--build-timeout', type=int, default=300)
     parser.add_argument('--boot-timeout', type=int, default=120)
-    parser.add_argument('--execution-timeout', type=int, default=180)
+    parser.add_argument('--execution-timeout', type=int)
     args = parser.parse_args()
-    if min(args.build_timeout, args.boot_timeout, args.execution_timeout) <= 0:
+    if args.execution_timeout is None:
+        args.execution_timeout = 600 if args.profile == 'kernel-b' else 180
+    if min(args.build_timeout, args.boot_timeout, args.execution_timeout, args.concurrency_trials) <= 0:
         parser.error('timeouts must be positive seconds')
+    if args.profile == 'kernel-b' and args.concurrency_trials < 100:
+        parser.error('Kernel B requires at least 100 concurrency trials')
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     start = time.monotonic()
-    evidence = {'origin': args.origin, 'gate': 'FAIL', 'commands': [],
+    evidence = {'origin': args.origin, 'profile': args.profile, 'concurrency_trials': args.concurrency_trials, 'gate': 'FAIL', 'commands': [],
                 'host': {'uname': platform.uname()._asdict(),
                          'os_release': platform.freedesktop_os_release()},
                 'timeouts_seconds': {'build': args.build_timeout, 'boot': args.boot_timeout,
@@ -118,6 +131,12 @@ def main():
         kernel = Path(env['KERNEL_IMAGE']).resolve()
         release = (kdir / 'include/config/kernel.release').read_text().strip()
         kernel_config = (kdir / '.config').read_text()
+        if args.profile == 'kernel-b' and (
+                'CONFIG_KCSAN=y' not in kernel_config or
+                'CONFIG_KCSAN_STRICT=y' not in kernel_config or
+                'CONFIG_KCSAN_SELFTEST=y' not in kernel_config or
+                'CONFIG_KASAN=y' in kernel_config):
+            raise ValueError('Kernel B requires strict KCSAN with KASAN disabled')
         evidence['kernel'] = {'release': release, 'image': identity(kernel), 'build_tree': str(kdir),
                               'config': identity(kdir / '.config'),
                               'module_symvers': identity(kdir / 'Module.symvers')}
@@ -140,12 +159,17 @@ def main():
         evidence['cpu_count'] = os.cpu_count()
         evidence['memory'] = Path('/proc/meminfo').read_text()
         env['GUEST_BUILD_DIR'] = str(args.output / 'guest')
+        env['VACCEL_PROFILE'] = args.profile
+        env['VACCEL_CONCURRENCY_TRIALS'] = str(args.concurrency_trials)
         env.setdefault('QEMU_MEMORY', '2G')
-        env.setdefault('QEMU_SMP', '2')
+        env.setdefault('QEMU_SMP', '4' if args.profile == 'kernel-b' else '2')
         env.setdefault('QEMU_CPU', 'Haswell')
+        if args.profile == 'kernel-b' and int(env['QEMU_SMP']) < 2:
+            raise ValueError('Kernel B requires at least two QEMU vCPUs')
         evidence['guest_environment'] = {key: env[key] for key in
             ('KDIR', 'KERNEL_IMAGE', 'GUEST_CC', 'COMPAT_CC', 'GUEST_BUILD_DIR',
-             'QEMU_MEMORY', 'QEMU_SMP', 'QEMU_CPU') if key in env}
+             'QEMU_MEMORY', 'QEMU_SMP', 'QEMU_CPU', 'VACCEL_PROFILE',
+             'VACCEL_CONCURRENCY_TRIALS') if key in env}
         evidence['guest_environment']['QEMU_APPEND'] = env.get('QEMU_APPEND', '')
         command(['make', 'host-test'], 'host-tests.log', args.build_timeout)
         command(['bash', str(ROOT / 'scripts/build-guest.sh')], 'build.log', args.build_timeout)
@@ -153,6 +177,10 @@ def main():
         evidence['module']['vermagic'] = capture(['modinfo', '-F', 'vermagic', str(ROOT / 'driver/vaccel.ko')])
         if evidence['module']['vermagic'].split()[0] != release:
             raise ValueError('module vermagic does not match build tree release')
+        if args.profile == 'kernel-b':
+            if not kcsan_instrumented(ROOT / 'driver/vaccel.ko'):
+                raise ValueError('external module lacks KCSAN compiler instrumentation')
+            evidence['module']['kcsan_instrumented'] = True
         env['INITRAMFS_IMAGE'] = str(args.output / 'guest/initramfs.cpio.gz')
         env['KERNEL_IMAGE'] = str(args.output / 'guest/bzImage')
         evidence['guest_environment'].update({key: env[key] for key in ('INITRAMFS_IMAGE', 'KERNEL_IMAGE')})
@@ -168,19 +196,24 @@ def main():
         record.update(exit_status=status, phase=phase, duration_seconds=duration)
         if status:
             raise ValueError(f'QEMU failed: {phase}, status {status}')
-        command(['bash', str(ROOT / 'scripts/validate-guest-log.sh'), str(args.output / 'serial.log')],
+        command(['bash', str(ROOT / 'scripts/validate-guest-log.sh'), str(args.output / 'serial.log'),
+                 args.profile, str(args.concurrency_trials)],
                 'validation.log', 30)
-        evidence['results'] = qualify_log(args.output / 'serial.log', release)
+        evidence['results'] = qualify_log(args.output / 'serial.log', release, args.profile, args.concurrency_trials)
         evidence['serial_log'] = identity(args.output / 'serial.log')
         command([sys.executable, str(ROOT / 'scripts/extract-guest-results.py'),
-                 str(args.output / 'serial.log'), str(args.output / 'artifacts')], 'extraction.log', 30)
+                 str(args.output / 'serial.log'), str(args.output / 'artifacts'),
+                 args.profile, str(args.concurrency_trials)], 'extraction.log', 30)
         artifacts = sorted((args.output / 'artifacts').glob('*.csv'))
         if len(artifacts) != 14:
             raise ValueError(f'expected 14 extracted artifacts, found {len(artifacts)}')
         evidence['artifacts'] = {path.name: identity(path) for path in artifacts}
         if evidence['git_status']:
             raise ValueError('dirty worktree: runtime ran, but cannot qualify an exact candidate commit')
-        evidence['gate'] = 'M4_4_HOSTED_PASS' if args.origin == 'hosted' else 'M4_4_LOCAL_PASS'
+        if args.profile == 'kernel-b':
+            evidence['gate'] = 'M5_5_LOCAL_PASS'
+        else:
+            evidence['gate'] = 'M4_4_HOSTED_PASS' if args.origin == 'hosted' else 'M4_4_LOCAL_PASS'
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         evidence['error'] = str(error)
     finally:

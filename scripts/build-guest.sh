@@ -6,6 +6,14 @@ kdir="${KDIR:-}"
 output="${GUEST_BUILD_DIR:-${root}/build/guest}"
 guest_cc="${GUEST_CC:-cc}"
 compat_cc="${COMPAT_CC:-}"
+profile="${VACCEL_PROFILE:-ordinary}"
+trials="${VACCEL_CONCURRENCY_TRIALS:-30}"
+case "${profile}" in ordinary|kernel-a|kernel-b) ;; *) echo "Invalid VACCEL_PROFILE" >&2; exit 2 ;; esac
+if [[ ! "${trials}" =~ ^[0-9]+$ ]] || (( trials < 30 )); then
+	echo "Invalid VACCEL_CONCURRENCY_TRIALS" >&2
+	exit 2
+fi
+if [[ "${profile}" == kernel-b ]] && (( trials < 100 )); then echo "Kernel B requires at least 100 trials" >&2; exit 2; fi
 mkdir -p "${output}"
 output="$(cd "${output}" && pwd)"
 staging="$(mktemp -d "${output}/root.XXXXXX")"
@@ -27,7 +35,7 @@ fi
 
 make -C "${root}/driver" KDIR="${kdir}"
 make -C "${root}/userspace" clean all guest-init CC="${guest_cc}" LDFLAGS=-static
-make -C "${root}/tests" clean all CC="${guest_cc}" LDFLAGS=-static
+make -C "${root}/tests" clean all CC="${guest_cc}" LDFLAGS=-static CONCURRENCY_TRIALS="${trials}"
 make -C "${root}/tests" compat32 CC32="${compat_cc}"
 if [[ "${VACCEL_FAULT_SCENARIO:-}" != "" ]]; then
 	case "${VACCEL_FAULT_SCENARIO}" in client|command) ;; *) echo "Invalid VACCEL_FAULT_SCENARIO" >&2; exit 2 ;; esac
@@ -47,6 +55,7 @@ if [[ "${VACCEL_FAULT_SCENARIO:-}" != "" ]]; then
 fi
 cp "${root}/userspace/guest-init" "${staging}/init"
 if [[ "${VACCEL_INSTRUMENTED:-0}" == 1 ]]; then touch "${staging}/vaccel/instrumented"; fi
+printf '%s\n' "${profile}" >"${staging}/vaccel/profile"
 (cd "${staging}" && find . -print0 | cpio --null -o --format=newc 2>/dev/null) | gzip -9 >"${output}/initramfs.cpio.gz"
 cp "${kernel}" "${output}/bzImage"
 printf 'Guest artifacts: %s\n' "${output}"

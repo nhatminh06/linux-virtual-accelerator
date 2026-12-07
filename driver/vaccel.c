@@ -125,7 +125,7 @@ static int vaccel_open(struct inode *inode, struct file *file)
 {
 	struct vaccel_client *client;
 
-	(void)inode;
+	stream_open(inode, file);
 	client = kzalloc(sizeof(*client), GFP_KERNEL);
 	if (!client)
 		return -ENOMEM;

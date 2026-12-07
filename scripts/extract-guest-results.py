@@ -4,10 +4,11 @@ from pathlib import Path
 
 from guest_log import validate_log
 
-if len(sys.argv) != 3:
-    raise SystemExit(f'usage: {sys.argv[0]} QEMU_LOG OUTPUT_DIR')
+if len(sys.argv) not in (3, 5):
+    raise SystemExit(f'usage: {sys.argv[0]} QEMU_LOG OUTPUT_DIR [PROFILE TRIALS]')
 try:
-    artifacts, _ = validate_log(sys.argv[1])
+    artifacts, _ = validate_log(sys.argv[1], sys.argv[3] if len(sys.argv) == 5 else None,
+                                int(sys.argv[4]) if len(sys.argv) == 5 else 30)
     output = Path(sys.argv[2])
     # Validate every artifact before creating output; refuse to overwrite evidence.
     if any((output / Path(name).name).exists() for name in artifacts):
