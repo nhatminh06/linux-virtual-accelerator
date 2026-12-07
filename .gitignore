@@ -16,6 +16,7 @@ tests/test_concurrent
 tests/test_invalid
 tests/test_copy_fault
 tests/test_saturation
+tests/test_fault_injection
 tests/test_compat32
 *.o
 __pycache__/

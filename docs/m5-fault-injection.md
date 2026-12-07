@@ -43,3 +43,42 @@ allowlist. Do not report unrelated guest allocation failures as driver coverage.
 M5 should run each case in a fresh, disposable guest, preserve logs even on
 failure, and keep fault-injection results separate from ordinary QEMU runtime
 qualification. No sanitizer campaign is implied by this procedure.
+
+## Linux 6.12.92 Kernel A execution
+
+The first successful Kernel A build had task filtering and failslab but lacked
+`CONFIG_FAULT_INJECTION_STACKTRACE_FILTER`; its debugfs `require-start` and
+`require-end` files were absent. That build is preserved. Kernel A was
+incrementally rebuilt with only that diagnostic option enabled so allocation
+tests could require the caller stack to enter the loaded `vaccel` module.
+
+Each scenario runs in its own disposable QEMU guest. The guest sets
+`failslab/task-filter=Y`, marks only the test process through
+`/proc/self/make-it-fail`, constrains the stack to the loaded module's `.text`
+through `.data`, sets `ignore-gfp-wait=N` for the driver's `GFP_KERNEL`
+allocations, and configures probability 100 with `times=1`. It disables
+probability and task filtering and restores `ignore-gfp-wait=Y` before recovery.
+The serial validator requires one failslab trace naming the expected driver
+path, the expected errno and request accounting, active lockdep before and
+after, recovery, lifecycle, and clean shutdown. A failure without target stack
+attribution is rejected.
+
+With the current optimized GCC build, `vaccel_submit` is inlined into
+`vaccel_ioctl`. The command fault stack therefore reports
+`vaccel_ioctl+0x140/0x600 [vaccel]`; `objdump` resolves the corresponding module
+instruction to the `kmalloc` call in the submit path. Kernel `DEBUG_INFO_NONE`
+means `addr2line` cannot expand the inline frame, so the validator accepts this
+specific observed module frame and must be remapped if compiler output changes.
+
+For command allocation, the guest verifies the failed submit returns `ENOMEM`
+with no completion, admits all 64 queue slots after injection is disabled,
+rejects a 65th outstanding submission with `EAGAIN`, drains all 64 exactly
+once, then completes one more request exactly once. The worker delay is used
+only to hold the queue full during that bounded test.
+
+The configured fail-function list does not allow direct injection into
+`kthread_run`, `kthread_create_on_node`, or `misc_register`. Module stack
+filtering cannot be configured before the module's load-time memory range
+exists, so allocation failures during module initialization cannot currently be
+attributed narrowly enough. Keep initialization rollback unqualified unless a
+future supported target can prove that exact path.

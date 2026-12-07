@@ -19,6 +19,42 @@ EXPECTED_ARTIFACTS = {
     for depth in (1, 8, 32, 64) for trial in (1, 2, 3)
 } | {'/tmp/multiclient-1.csv', '/tmp/multiclient-2.csv'}
 HEADER = ['mode', 'iteration', 'request_id', 'start_ns', 'end_ns', 'latency_ns']
+DIAGNOSTICS = re.compile(
+    r'BUG:|WARNING:|Oops:|Kernel panic|KASAN:|KCSAN:|UBSAN:|'
+    r'INFO: task .* blocked for more than|'
+    r'possible circular locking dependency|possible recursive locking detected|'
+    r'inconsistent lock state|bad unlock balance|DEBUG_LOCKS_WARN_ON|'
+    r'lockdep_assert_failed|suspicious RCU usage|RCU.*suspicious|'
+    r'rcu: INFO: rcu_(?:preempt|sched) detected stalls|'
+    r'rcu_sched self-detected stall on CPU|RCU.*stall|'
+    r'INFO: task .* hung|blocked for more than [0-9]+ seconds|'
+    r'list_del corruption|list_add corruption|list corruption|'
+    r'lock debugging disabled|lockdep (?:is )?(?:disabled|turned off)|'
+    r'debug_locks (?:is )?(?:disabled|turned off)|'
+    r'lock debugging disabled due to|BUG: MAX_LOCKDEP|BUG: MAX_STACK_TRACE_ENTRIES|'
+    r'BUG: MAX_LOCKDEP_CHAIN_HLOCKS|BUG: sleeping function called from invalid context',
+    re.IGNORECASE)
+QEMU_TCG_FEATURE_WARNING = re.compile(
+    r"qemu-system-x86_64: warning: TCG doesn't support requested feature: "
+    r'CPUID\.[0-9A-F]+H:[A-Z]+\.[a-z0-9_-]+ \[bit [0-9]+\]'
+)
+
+
+def diagnostic_findings(text):
+    return [{'line': number, 'text': line.strip()} for number, line in enumerate(
+        text.splitlines(), 1) if DIAGNOSTICS.search(line) and
+        'kasan: KernelAddressSanitizer initialized' not in line and
+        not QEMU_TCG_FEATURE_WARNING.fullmatch(line.strip())]
+
+
+def protocol_fields(line, prefix):
+    fields = {}
+    for item in line.removeprefix(prefix).split():
+        key, separator, value = item.partition('=')
+        if not separator or key in fields:
+            raise ValueError('malformed or duplicate instrumentation field')
+        fields[key] = value
+    return fields
 
 
 def metric_fields(line, prefix, expected):
@@ -104,8 +140,12 @@ def validate_csv(content):
 def validate_log(path):
     text = Path(path).read_text(encoding='utf-8')
     text = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', text)
-    if re.search(r'BUG:|WARNING:|Oops:|Kernel panic|KASAN:|KCSAN:|UBSAN:|lockdep', text):
-        raise ValueError('kernel diagnostic found')
+    findings = diagnostic_findings(text)
+    if findings:
+        raise ValueError(f'kernel diagnostic found: {findings}')
+    kasan_initialized = 'kasan: KernelAddressSanitizer initialized' in text
+    if not kasan_initialized and re.search(r'VACCEL_INSTRUMENTATION .*mode=instrumented', text):
+        raise ValueError('instrumented run is missing KASAN initialization evidence')
     results = collections.Counter()
     artifacts = {}
     current = None
@@ -113,6 +153,8 @@ def validate_log(path):
     final = False
     shutdown = False
     guest = None
+    instrumentation = None
+    instrumentation_final = None
     concurrency = copy_fault = saturation = None
     for line in text.splitlines():
         if line.startswith('VACCEL_ARTIFACT_BEGIN '):
@@ -159,6 +201,44 @@ def validate_log(path):
             if guest is not None or final or len(line.split()) != 4:
                 raise ValueError('missing or duplicate guest identity')
             guest = line.split()[2:]
+        elif line.startswith('VACCEL_INSTRUMENTATION '):
+            if instrumentation is not None or final:
+                raise ValueError('duplicate or late instrumentation evidence')
+            if results or artifacts or concurrency is not None or copy_fault is not None or saturation is not None:
+                raise ValueError('instrumentation evidence was emitted after workload start')
+            fields = protocol_fields(line, 'VACCEL_INSTRUMENTATION ')
+            old_fields = {'mode', 'debugfs', 'kasan', 'lockdep', 'fault_injection',
+                          'failslab', 'fail_page_alloc', 'fail_function', 'lockdep_stats'}
+            legacy_fields = {'kasan', 'lockdep', 'fault_injection', 'failslab'}
+            if set(fields) == legacy_fields:
+                if (fields['kasan'] not in ('unavailable', 'runtime-status-unavailable', 'boot-log-confirmed') or
+                        fields['lockdep'] not in ('active', 'unavailable') or
+                        fields['fault_injection'] not in ('available', 'unavailable') or
+                        fields['failslab'] not in ('available', 'unavailable')):
+                    raise ValueError('invalid legacy instrumentation evidence')
+                fields['mode'] = 'ordinary'
+            elif set(fields) not in (old_fields, old_fields | {'lockdep_debug_locks'}):
+                raise ValueError('incomplete instrumentation evidence')
+            if fields['mode'] not in ('ordinary', 'instrumented'):
+                raise ValueError('invalid instrumentation mode')
+            if fields['mode'] == 'instrumented' and (fields['debugfs'] != 'mounted' or
+                    fields['kasan'] != 'boot-log-required' or fields['lockdep'] != 'active' or
+                    fields.get('lockdep_debug_locks') != '1' or
+                    not kasan_initialized or
+                    any(fields[key] != 'available' for key in
+                        ('fault_injection', 'failslab', 'fail_page_alloc'))):
+                raise ValueError('required instrumentation is inactive')
+            if fields['mode'] == 'instrumented' and fields['fail_function'] not in ('available', 'unavailable'):
+                raise ValueError('invalid fail_function availability')
+            instrumentation = fields
+        elif line.startswith('VACCEL_INSTRUMENTATION_FINAL '):
+            if instrumentation_final is not None or final or line != 'VACCEL_INSTRUMENTATION_FINAL lockdep_debug_locks=1':
+                raise ValueError('inactive, duplicate, or late final instrumentation evidence')
+            if (instrumentation is None or instrumentation['mode'] != 'instrumented' or
+                    results != EXPECTED_RESULTS or set(artifacts) != EXPECTED_ARTIFACTS or
+                    concurrency is None or copy_fault is None or saturation is None):
+                raise ValueError('final instrumentation evidence preceded workload completion')
+            instrumentation_final = 1
         elif line.startswith('VACCEL_'):
             raise ValueError('unknown guest protocol marker')
         elif 'reboot: Power down' in line:
@@ -167,10 +247,13 @@ def validate_log(path):
             shutdown = True
     if current or not final or not shutdown or guest is None:
         raise ValueError('truncated guest execution or missing guest identity')
+    if instrumentation and instrumentation['mode'] == 'instrumented' and instrumentation_final != 1:
+        raise ValueError('lockdep was not confirmed active after the workload')
     return artifacts, {'expected_results': 29, 'observed_results': sum(results.values()),
                        'passed_results': dict(results), 'concurrency': concurrency,
                        'copy_fault': copy_fault, 'saturation': saturation,
-                       'kernel_diagnostics': [],
+                       'kernel_diagnostics': [], 'instrumentation': instrumentation,
+                       'instrumentation_final': instrumentation_final,
                        'expected_artifacts': 14, 'observed_artifacts': len(artifacts),
                        'guest_kernel_release': guest[0], 'guest_architecture': guest[1],
                        'synthetic': 'SYNTHETIC HARNESS FIXTURE' in text}

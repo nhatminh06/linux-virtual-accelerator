@@ -41,6 +41,64 @@ class GuestLog(unittest.TestCase):
     def test_real_serial_line_endings(self):
         self.check_log(self.valid.replace('\n', '\r\n'), True)
 
+    def test_legacy_ordinary_instrumentation_marker(self):
+        current = ('VACCEL_INSTRUMENTATION mode=ordinary debugfs=unavailable kasan=unavailable '
+                   'lockdep=unavailable fault_injection=unavailable failslab=unavailable '
+                   'fail_page_alloc=unavailable fail_function=unavailable lockdep_stats=unavailable')
+        legacy = 'VACCEL_INSTRUMENTATION kasan=unavailable lockdep=active fault_injection=available failslab=available'
+        self.check_log(self.valid.replace(current, legacy), True)
+
+    def test_known_qemu_tcg_feature_warning(self):
+        warning = ('qemu-system-x86_64: warning: TCG doesn\'t support requested feature: '
+                   'CPUID.01H:ECX.pcid [bit 17]\n')
+        self.check_log(warning + self.valid, True)
+
+    def test_kernel_a_informational_lines(self):
+        text = self.valid.replace('VACCEL_GUEST_UNAME',
+            '[    0.379] kasan: KernelAddressSanitizer initialized\n'
+            '[    1.014] rcu: RCU lockdep checking is enabled.\n'
+            'VACCEL_GUEST_UNAME', 1)
+        text = text.replace('[1.0] reboot: Power down',
+                            '[1.0] lockdep_info: runtime observation unavailable\n'
+                            '[1.0] reboot: Power down')
+        self.check_log(text, True)
+
+    def test_instrumented_marker_requires_active_evidence(self):
+        good = ('VACCEL_INSTRUMENTATION mode=instrumented debugfs=mounted kasan=boot-log-required '
+                'lockdep=active lockdep_debug_locks=1 fault_injection=available failslab=available '
+                'fail_page_alloc=available fail_function=available lockdep_stats=available')
+        self.check_log(self.valid.replace(
+            'VACCEL_INSTRUMENTATION mode=ordinary debugfs=unavailable kasan=unavailable '
+            'lockdep=unavailable fault_injection=unavailable failslab=unavailable '
+            'fail_page_alloc=unavailable fail_function=unavailable lockdep_stats=unavailable', good).replace(
+                'VACCEL_FINAL PASS', 'VACCEL_INSTRUMENTATION_FINAL lockdep_debug_locks=1\nVACCEL_FINAL PASS'), True)
+        boot_confirmed = self.valid.replace(
+            'VACCEL_GUEST_UNAME',
+            '[    0.379] kasan: KernelAddressSanitizer initialized\nVACCEL_GUEST_UNAME', 1)
+        ordinary = ('VACCEL_INSTRUMENTATION mode=ordinary debugfs=unavailable kasan=unavailable '
+                    'lockdep=unavailable fault_injection=unavailable failslab=unavailable '
+                    'fail_page_alloc=unavailable fail_function=unavailable lockdep_stats=unavailable')
+        self.check_log(boot_confirmed.replace(ordinary, good).replace(
+            'VACCEL_FINAL PASS', 'VACCEL_INSTRUMENTATION_FINAL lockdep_debug_locks=1\nVACCEL_FINAL PASS'), True)
+        for old, field in (('debugfs=mounted', 'debugfs=unavailable'),
+                           ('kasan=boot-log-required', 'kasan=runtime-status-unavailable'),
+                           ('lockdep=active', 'lockdep=unavailable'),
+                           ('failslab=available', 'failslab=unavailable'),
+                           ('fail_page_alloc=available', 'fail_page_alloc=unavailable')):
+            with self.subTest(field=field):
+                self.check_log(self.valid.replace(ordinary, good.replace(old, field)).replace(
+                    'VACCEL_FINAL PASS', 'VACCEL_INSTRUMENTATION_FINAL lockdep_debug_locks=1\nVACCEL_FINAL PASS'), False)
+        self.check_log(self.valid.replace(
+            'VACCEL_INSTRUMENTATION mode=ordinary debugfs=unavailable kasan=unavailable '
+            'lockdep=unavailable fault_injection=unavailable failslab=unavailable '
+            'fail_page_alloc=unavailable fail_function=unavailable lockdep_stats=unavailable', good), False)
+        self.check_log(self.valid.replace(
+            'VACCEL_INSTRUMENTATION mode=ordinary debugfs=unavailable kasan=unavailable '
+            'lockdep=unavailable fault_injection=unavailable failslab=unavailable '
+            'fail_page_alloc=unavailable fail_function=unavailable lockdep_stats=unavailable',
+            good.replace('lockdep_debug_locks=1', 'lockdep_debug_locks=0')).replace(
+                'VACCEL_FINAL PASS', 'VACCEL_INSTRUMENTATION_FINAL lockdep_debug_locks=1\nVACCEL_FINAL PASS'), False)
+
     def test_malformed_runs(self):
         cases = {
             'explicit failure': self.valid.replace('test_basic PASS', 'test_basic FAIL'),
@@ -67,6 +125,19 @@ class GuestLog(unittest.TestCase):
             'unsafe path': self.valid.replace('/tmp/depth1-trial1.csv', '../../escape.csv'),
             'duplicate artifact': self.valid.replace('/tmp/depth8-trial1.csv', '/tmp/depth1-trial1.csv'),
             'kernel warning': 'WARNING: injected\n' + self.valid,
+            'lockdep inversion': self.valid + '[ 9.0] INFO: lockdep is enabled\n'
+                '[ 9.1] ======================================================\n'
+                '[ 9.2] WARNING: possible circular locking dependency detected\n',
+            'lock debugging disabled': self.valid + '[ 9.0] DEBUG_LOCKS_WARN_ON(!debug_locks)\n',
+            'lockdep disabled': self.valid + '[ 9.0] lockdep is turned off\n',
+            'KASAN use after free': self.valid + '[ 9.0] BUG: KASAN: use-after-free in vaccel\n',
+            'KASAN out of bounds': self.valid + '[ 9.0] BUG: KASAN: slab-out-of-bounds in vaccel\n',
+            'KCSAN race': self.valid + '[ 9.0] BUG: KCSAN: data-race in vaccel\n',
+            'UBSAN report': self.valid + '[ 9.0] UBSAN: array-index-out-of-bounds in vaccel\n',
+            'oops': self.valid + '[ 9.0] Oops: 0000 [#1] SMP\n',
+            'panic': self.valid + '[ 9.0] Kernel panic - not syncing: test\n',
+            'hung task': self.valid + '[ 9.0] INFO: task blocked for more than 120 seconds.\n',
+            'RCU stall': self.valid + '[ 9.0] rcu: INFO: rcu_preempt detected stalls on CPUs/tasks:\n',
             'duplicate final': self.valid + 'VACCEL_FINAL PASS failures=0\n',
         }
         for name, text in cases.items():
