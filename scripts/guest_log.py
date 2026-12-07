@@ -272,6 +272,9 @@ def validate_log(path, expected_profile=None, expected_trials=30):
         elif line.startswith('VACCEL_KCSAN_FINAL '):
             if kcsan_final is not None or final or kcsan is None:
                 raise ValueError('missing, duplicate, or late final KCSAN evidence')
+            if (results != EXPECTED_RESULTS or set(artifacts) != EXPECTED_ARTIFACTS or
+                    concurrency is None or copy_fault is None or saturation is None):
+                raise ValueError('final KCSAN evidence preceded workload completion')
             fields = protocol_fields(line, 'VACCEL_KCSAN_FINAL ')
             if set(fields) != {'enabled', 'data_races', 'report_races'} or fields['enabled'] != '1':
                 raise ValueError('KCSAN was not active after workload')

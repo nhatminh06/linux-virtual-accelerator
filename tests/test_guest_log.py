@@ -98,6 +98,14 @@ class GuestLog(unittest.TestCase):
             source.write_text(text.replace('VACCEL_KCSAN_FINAL enabled=1 data_races=0 report_races=0\n', ''))
             with self.assertRaisesRegex(ValueError, 'missing KCSAN'):
                 validate_log(source, 'kernel-b', 100)
+            early_snapshot = text.replace(
+                'VACCEL_KCSAN_FINAL enabled=1 data_races=0 report_races=0\n', '')
+            early_snapshot = early_snapshot.replace(
+                'VACCEL_GUEST_UNAME',
+                'VACCEL_KCSAN_FINAL enabled=1 data_races=0 report_races=0\nVACCEL_GUEST_UNAME', 1)
+            source.write_text(early_snapshot)
+            with self.assertRaisesRegex(ValueError, 'preceded workload'):
+                validate_log(source, 'kernel-b', 100)
 
     def test_real_serial_line_endings(self):
         self.check_log(self.valid.replace('\n', '\r\n'), True)
