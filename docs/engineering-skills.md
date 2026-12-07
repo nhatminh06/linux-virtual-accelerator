@@ -51,23 +51,21 @@ third-party skills were not activated.
 
 ## M5.5 usage evidence
 
-- **Superpowers v7.0.2:** brainstorming and the supplied M5.5 request informed
-  the short design; writing-plans recorded the execution sequence; TDD added
-  explicit profile, trial-count, and KCSAN marker tests, observed failing tests
-  before implementation, then verified the host and shell regressions. The
-  systematic-debugging workflow traced `ksys_read` offsets to shared `f_pos`,
-  and the second report to the kernel timer path. Verification records the
-  actual rejected strict-KCSAN log rather than elevating it to PASS.
-- **Ponytail 5.3.3:** reused `test_concurrent`, its `TRIALS` macro, existing
-  `guest_log.py`, and the existing runtime runner. The only driver correction
-  is `stream_open()` for the positionless completion stream; no new dependency
-  or alternate test framework was added.
+- **Superpowers v7.0.2:** systematic-debugging and source/disassembly crosswalk
+  tied the historical KCSAN report to `hrtimer_clock_base.running`; the
+  bounded recovery stopped when the headless self-test found a second
+  unrelated KCSAN report. Verification retains that failure and leaves later
+  runtime gates unrun; no KCSAN runtime PASS is claimed.
+- **Ponytail 5.3.3:** reused the Kbuild tree and existing guest tools, making
+  only the requested PS/2 config change. No driver/ABI code or dependency was
+  added.
 - **Graphify 0.9.92:** queried shared client lifetime, queue/worker ownership,
   and `test_concurrent`; graph edges were treated as navigation, with the
   driver and test sources inspected directly before changing the open mode.
-- **Napkin v6.0.0:** updated the runbook with the strict-KCSAN report handling,
-  QEMU warning formats, `stream_open()` semantics, KCSAN debugfs file format,
-  and exact-source/HZ requirement for the temporary missing-`bc` workaround.
+- **Napkin v6.0.0:** recorded the exact-address KCSAN method, genuine GNU bc
+  signature/version rule, and the lesson to give every runtime attempt a fresh
+  log path. A fresh bc 1.08.2 binary was built from its verified GNU archive;
+  Kbuild generated a byte-identical `timeconst.h` using the normal recipe.
 - **OpenAI security-best-practices, pinned commit
   `49f948faa9258a0c61caceaf225e179651397431`:** checked language/reference
   coverage. The installed skill contains Python web-framework guidance, not
@@ -78,5 +76,7 @@ third-party skills were not activated.
 - **Installation status:** Superpowers, Ponytail, Graphify, Napkin, and OpenAI
   skill files were already installed at the recorded sources/versions above.
   No install script ran, no dependency was added, and no marketplace plugin
-  registration is claimed. ShellCheck and Actionlint were already available
-  under `/tmp/vaccel-tools`; Sparse and Coccinelle were unavailable.
+  registration is claimed. ShellCheck 0.11.0 and Actionlint 1.7.12 ran from
+  `/tmp/vaccel-tools`; Sparse v0.6.5-rc1 checked the changed driver translation
+  unit. Coccinelle's `spatch` executable was unavailable; its source checkout
+  was present, and network access prevented installing a reviewed binary.

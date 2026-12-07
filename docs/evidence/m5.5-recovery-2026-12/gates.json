@@ -1,0 +1,40 @@
+{
+  "schema": "linux-virtual-accelerator-m5.5-recovery/v1",
+  "decision": "M5_5_INCOMPLETE_UNRELATED_KCSAN_REPORT",
+  "candidate_base": "6ecf70ca16e37fe598826b9ff02c4ce02d24e546",
+  "strategy": "EXPLICIT_LINUX_6.12.92_HRTIMER_BACKPORT_PLUS_HEADLESS_CONFIG",
+  "gates": {
+    "M5_5_ROOT_CAUSE_HISTORICAL_HRTIMER": "PASS",
+    "M5_5_UPSTREAM_FIX_IDENTITY": "PASS_WITH_STABLE_COVERAGE_LIMITATION",
+    "M5_5_HEADLESS_CONFIG": "PASS",
+    "M5_5_REBUILD": "PASS_BUILD_ONLY",
+    "M5_5_MODULE_INITRAMFS": "PASS_BUILD_ONLY",
+    "M5_5_SELFTEST_FUNCTIONAL": "PASS_3_OF_3",
+    "M5_5_SELFTEST_STRICT_BOOT": "FAIL_CAPABLE_WRT_INODE_UIDGID_KTHREAD_DATA",
+    "M5_5_PREVIOUS_PS2_TREATMENT": "FAIL_PS2_KCSAN_BOOT_REPORT",
+    "M5_5_POST_PS2_CAMPAIGN_1": "NOT_RUN_STOPPED_ON_UNRELATED_REPORT",
+    "M5_5_POST_PS2_CAMPAIGN_2": "NOT_RUN_STOPPED_ON_UNRELATED_REPORT",
+    "M5_4_REQUALIFICATION": "NOT_RUN",
+    "M4_3_CLIENT_ALLOCATION_REGRESSION": "NOT_RUN",
+    "M4_3_COMMAND_ALLOCATION_REGRESSION": "NOT_RUN",
+    "M5_5_HOST_TESTS": "PASS_31_PYTHON_PLUS_SHELL_VALIDATOR",
+    "M5_5_STATIC_SHELLCHECK": "PASS",
+    "M5_5_STATIC_ACTIONLINT": "PASS",
+    "M5_5_HOSTED_ORDINARY": "PASS_EXACT_HEAD_CI",
+    "M4_3_INITIALIZATION_ROLLBACK": "BLOCKED"
+  },
+  "runtime_attempts": {
+    "valid_headless_selftest_boots": 1,
+    "valid_headless_selftest_subtests": "3/3",
+    "valid_headless_selftest_qemu_exit": 0,
+    "valid_headless_selftest_clean_shutdown": true,
+    "unexpected_kcsan_reports": 1,
+    "post_ps2_strict_campaigns": 0,
+    "previous_ps2_treatment_campaigns": 1,
+    "unsafe_draft_control_executed": false,
+    "first_invalid_selftest_attempt_raw_log_preserved": false
+  },
+  "pr": null,
+  "merge": null,
+  "evidence": "docs/evidence/m5.5-recovery-2026-12/"
+}
