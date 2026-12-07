@@ -18,3 +18,5 @@ tests/test_saturation
 tests/test_compat32
 *.o
 __pycache__/
+
+graphify-out/

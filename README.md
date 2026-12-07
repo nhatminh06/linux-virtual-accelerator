@@ -63,6 +63,7 @@ off. `scripts/run-qemu.sh` accepts
 
 ## Tests and benchmarks
 
+- `make host-test`: self-contained synthetic harness and failure-propagation regressions.
 - `make build`: module, userspace programs, and test compile checks.
 - `make test`: runtime tests only when `/dev/vaccel` exists; otherwise BLOCKED.
 - `make guest-test`: interactive-guest test helper; the automated init runs all six tests.
@@ -73,6 +74,10 @@ end-to-end round-trip latency. Its synchronous boundary is ioctl entry through
 return; asynchronous is submission immediately followed by completion read.
 Run independent benchmark processes to measure multiple clients. QEMU numbers
 measure this virtual control path, not physical GPU performance.
+
+The CI runtime job builds a matching Ubuntu kernel/module pair and runs the suite
+under bounded QEMU TCG. It uploads logs and evidence even when qualification
+fails. See [reproducible runtime qualification](docs/runtime-validation.md).
 
 ## Current validation
 

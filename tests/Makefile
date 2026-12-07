@@ -18,7 +18,7 @@ $(COMPAT_TEST): test_compat32.c test_common.h ../include/vaccel_uapi.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $< -o $@
 
 run: all
-	@for test in $(TESTS); do ./$$test; done
+	@for test in $(TESTS); do ./$$test || exit $$?; done
 
 clean:
 	$(RM) $(TESTS) $(COMPAT_TEST)

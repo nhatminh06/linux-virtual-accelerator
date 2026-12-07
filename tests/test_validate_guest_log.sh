@@ -3,9 +3,12 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 validator="${root}/scripts/validate-guest-log.sh"
-qualified_log="${1:-${root}/build/guest/qemu-release-2026-11-09.log}"
 temporary="$(mktemp -d)"
 trap 'rm -rf -- "${temporary}"' EXIT
+qualified_log="${1:-${temporary}/synthetic.log}"
+if [[ $# -eq 0 ]]; then
+	python3 "${root}/tests/fixtures/guest_log.py" >"${qualified_log}"
+fi
 
 expect_rejected() {
 	local name="$1"
