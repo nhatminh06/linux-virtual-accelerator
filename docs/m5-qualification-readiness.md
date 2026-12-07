@@ -2,7 +2,7 @@
 
 Status is reported as observed; historical failures are not reclassified.
 
-**Release-readiness recommendation: hold release until the owner explicitly accepts or rejects the scoped exception below.** Keep the strict KCSAN gate failed in the qualification record either way. No historical acceptance criteria are changed.
+**Owner-approved exception permits proceeding toward M6/M7; final release is not authorized.** M5.6 hosted instrumented qualification is pending. Keep the strict KCSAN gate failed in the qualification record. No historical acceptance criteria are changed.
 
 | Gate | Status | Evidence / limit |
 |---|---|---|
@@ -19,8 +19,9 @@ Status is reported as observed; historical failures are not reclassified.
 | `M5_6` ordinary hosted CI for PR #6 | PASS | Exact PR head passed both hosted `build` and `runtime` jobs. This is ordinary validation, not the separate instrumented workflow. |
 | Deliberate KASAN/UBSAN self-tests | NOT_RUN | KASAN boot instrumentation and UBSAN module instrumentation were verified during workload runs; no separate deliberate sanitizer self-test was executed. |
 | Complete sanitizer qualification / universal race freedom | NOT_RUN | The work does not establish either claim. KCSAN remains failed. |
-| Release acceptance exception | BLOCKED | Proposed below; not approved by the owner. |
-| M6 | BLOCKED | Do not start until the owner explicitly approves the scoped release exception. |
+| Release acceptance exception | APPROVED, SCOPED | Owner approval is recorded separately below; the strict KCSAN result remains FAIL. |
+| M5 closure decision | PENDING | Await hosted M5.6 Kernel A qualification before recording `M5_CLOSED_WITH_OWNER_ACCEPTED_LIMITATIONS`. |
+| M6/M7 | AUTHORIZED AFTER M5 CLOSURE; NOT_STARTED | Owner permits proceeding toward these phases after M5 closure. No M6 implementation is started in this task. |
 
 ## M5.4 Kernel A runtime details
 
@@ -38,16 +39,16 @@ The two failslab scenarios each ran in a disposable QEMU guest. Their first vali
 
 The first invalid self-test attempt used an initramfs without its self-test executable. Its raw log was overwritten by the next attempt. This loss is disclosed in PR #5 and is not represented as preserved raw evidence.
 
-## Proposed release acceptance exception — owner approval required
+## Owner approval record — separate from test outcomes
 
-**Proposal status: NOT APPROVED.** The owner may explicitly accept release of the accelerator with the remaining strict KCSAN failure documented as a kernel-level risk, based on the observed boot timing and stacks outside the accelerator. This proposal does not assert that the race is harmless, suppress or waive diagnostics in test outputs, change historical gate results, or claim M5.5 PASS.
+**Decision: APPROVED, 2026-12-07 (explicit owner instruction).** The owner approved the narrowly scoped release acceptance exception for the documented Linux 6.12.92 headless-guest boot-time KCSAN finding between `capable_wrt_inode_uidgid` and `kthread_data`. The report occurs before `vaccel` loads.
 
-If approved, the exception should be limited to the recorded Linux 6.12.92 headless configuration and this specific remaining report. Keep the raw failing evidence, preserve the PS/2-disabled configuration and hrtimer patch identity, document that initialization rollback injection is still blocked, and make no universal race-freedom or complete-sanitizer claim. Any new report involving the accelerator or any change in its runtime behavior requires a fresh owner decision.
+The approval permits proceeding toward M6 and M7 after M5 closure. It does not change `M5_5_RUNTIME_FAIL`, authorize suppressing diagnostics, claim universal race freedom, or authorize final release publication. The exception applies only to the documented report and configuration. Any new report involving the accelerator or change in runtime behavior requires a fresh owner decision.
 
-Until explicit owner approval is recorded, do not start M6 and do not treat this proposal as release authorization.
+This owner decision is an acceptance record, not a test result. Historical strict failures, the blocked initialization rollback test, the `NOT_RUN` deliberate KASAN/UBSAN self-tests, and the overwritten initial self-test log disclosure remain unchanged. M5 closure remains pending hosted M5.6 qualification.
 
 ## M5.6 workflow inputs and scope
 
 `.github/workflows/m5-instrumented.yml` runs only by manual dispatch or weekly schedule. It pins the official Linux 6.12.92 source archive, Kernel A `.config`, prebuilt `bzImage`, and `Module.symvers` by SHA-256; prepares matching headers and builds only the current external module and guest; then runs the strict 30-trial workload plus both allocation-failure scenarios. It uploads the kernel identity/config, serial logs, validators, CSVs, and failure diagnostics. The ordinary per-PR workflow remains independent.
 
-The kernel source and config are hash-pinned; the hosted runner image and package repository are not a bit-for-bit pinned toolchain. Hosted instrumented execution is `NOT_RUN` until the workflow is accepted into the default branch and dispatched. The workflow’s existence alone is not runtime qualification.
+The kernel source, original config, image, and `Module.symvers` are hash-pinned. The resolved `.config` is copied to a visible artifact name because Actions upload-artifact excludes dotfiles by default. The workflow records the archived and hosted compilers; hosted GCC must meet Linux 6.12's documented GCC 5.1 minimum, and exact module load/runtime remains the compatibility check. Package sources and runner image are not a bit-for-bit pinned toolchain. Hosted instrumented execution remains `NOT_RUN` until the default-branch dispatch completes.
