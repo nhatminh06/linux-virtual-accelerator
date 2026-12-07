@@ -164,7 +164,7 @@ static long vaccel_sync_add(unsigned long arg)
 	return 0;
 }
 
-static long vaccel_submit(struct file *file, unsigned long arg)
+static noinline __noclone long vaccel_submit(struct file *file, unsigned long arg)
 {
 	struct vaccel_client *client = file->private_data;
 	struct vaccel_command *command;

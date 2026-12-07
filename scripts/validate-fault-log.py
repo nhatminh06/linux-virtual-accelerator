@@ -83,9 +83,7 @@ def validate(scenario, path):
 		raise ValueError('expected exactly one injected allocation failure')
 	fault_at = text.index('FAULT_INJECTION: forcing a failure.')
 	trace = text[fault_at:fault_at + 4096]
-	# shortcut: optimized GCC inlines vaccel_submit into vaccel_ioctl; remap this site if compiler output changes.
-	target_frame = (r'\bvaccel_open\+0x[0-9a-fA-F]+' if scenario == 'client' else
-	                r'\b(?:vaccel_submit\+0x[0-9a-fA-F]+|vaccel_ioctl\+0x140/0x600 \[vaccel\])')
+	target_frame = rf'\b{target}\+0x[0-9a-fA-F]+'
 	if not re.search(target_frame, trace):
 		raise ValueError(f'fault stack does not attribute failure to {target}')
 	steps = re.findall(r'^VACCEL_FAULT_STEP (.+)$', text, re.M)

@@ -48,7 +48,7 @@ class FaultLog(unittest.TestCase):
         inlined = self.validate(
             'command', 'vaccel_submit', 65, 65,
             mutation=('vaccel_submit+0x1/0x2', 'vaccel_ioctl+0x140/0x600 [vaccel]'))
-        self.assertEqual(inlined.returncode, 0, inlined.stdout + inlined.stderr)
+        self.assertNotEqual(inlined.returncode, 0)
 
     def test_rejects_wrong_errno_and_unattributed_fault(self):
         for mutation in (('errno=12', 'errno=5'),
