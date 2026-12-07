@@ -16,6 +16,7 @@ Status is reported as observed; historical failures are not reclassified.
 | `M5_5` KCSAN self-test function | PASS | 3/3 self-tests passed. This does not override the strict boot diagnostic or turn the runtime gate into PASS. |
 | `M5_6` instrumented workflow implementation | PASS | Separate manual and weekly workflow, pinned Linux source/config hashes, bounded kernel/QEMU runs, strict runtime/fault validators, failure artifact upload. It is not triggered by ordinary PR events. |
 | `M5_6` hosted instrumented qualification | NOT_RUN | The workflow is in an unmerged PR. Manual dispatch and schedule are available only after the workflow is present on the default branch; this task does not merge it. Local Kernel A qualification passed. |
+| `M5_6` ordinary hosted CI for PR #6 | PASS | Exact PR head passed both hosted `build` and `runtime` jobs. This is ordinary validation, not the separate instrumented workflow. |
 | Deliberate KASAN/UBSAN self-tests | NOT_RUN | KASAN boot instrumentation and UBSAN module instrumentation were verified during workload runs; no separate deliberate sanitizer self-test was executed. |
 | Complete sanitizer qualification / universal race freedom | NOT_RUN | The work does not establish either claim. KCSAN remains failed. |
 | Release acceptance exception | BLOCKED | Proposed below; not approved by the owner. |
