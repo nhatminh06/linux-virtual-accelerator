@@ -14,6 +14,8 @@ Keep high-value repeatable guidance, dated with explicit actions; at most ten it
    Do instead: emit a KASAN-required marker and have the host validator confirm the kernel boot record and instrumented module.
 5. **[2026-12-07] Reusing a log path can erase a failed attempt.**
    Do instead: assign each run a fresh evidence path before launching it; if an overwrite occurs, disclose the loss and retain a factual summary.
+6. **[2026-12-07] Hosted Actions artifacts expire.**
+   Do instead: verify archive SHA256 and internal CSV/log hashes, preserve both ZIPs outside disposable worktrees, and commit small raw benchmark CSVs when public reproduction needs them.
 
 ## Shell and tool reliability
 1. **[2026-12-06] GNU make wraps recipe failures.**

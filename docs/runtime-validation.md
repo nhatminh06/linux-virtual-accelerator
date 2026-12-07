@@ -1,4 +1,8 @@
-# Reproducible runtime qualification (M1–M3)
+# Reproducible runtime qualification
+
+The current executable candidate, hosted run links, and complete gate statuses
+are in [qualification](qualification.md). The M1–M3 and M4 records below retain
+their historical scope.
 
 The driver, ABI, command queue, and per-client ownership are unchanged. M1 fixes
 host test failure reporting; M2 tests the evidence harness independently of any
@@ -57,7 +61,7 @@ statuses, expected/observed counts, durations, and child resource usage.
 - Overall M1_M3_PASS requires all four gates. Synthetic and historical evidence
   never satisfy either M3 gate.
 
-CI installs `linux-image-generic` and `linux-headers-generic` together, selects
+CI installs matching minimal image and headers packages together, selects
 an installed generic release, and requires its exact image and build tree.
 Package versions are recorded in `packages.txt`; the runtime artifact captures
 image and configuration hashes. Package selection is recorded rather than
@@ -101,8 +105,9 @@ per-run evidence and the PR/CI artifacts, not inferred from this preliminary run
 Kernel memory safety remains source-reviewed: accepted commands hold client
 references; close drops the file reference; worker completion frees commands;
 completion reservations bound the ring; worker drain precedes module teardown.
-No driver or UAPI changes are part of these milestones. Sanitizers and forced
-allocation failures remain future work; no campaign was started.
+No driver or UAPI changes were part of those historical milestones. At the time,
+sanitizers and forced allocation failures had not yet been run; the later M5
+campaign and its limitations are recorded in [qualification](qualification.md).
 
 ## M4 concurrency and fault-handling qualification
 

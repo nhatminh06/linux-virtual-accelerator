@@ -1,8 +1,17 @@
 # M5 qualification and release readiness
 
-Status is reported as observed; historical failures are not reclassified.
+**Current decision: `M5_CLOSED_WITH_OWNER_ACCEPTED_LIMITATIONS`**, at qualified
+main commit `45623d9e33c0f74e564d1655c1691f686061ebfb`. Both final hosted
+campaigns passed. Use the [current qualification matrix](qualification.md) for
+present status. The rest of this page preserves the pre-closure snapshot and
+owner approval as historical records; failed, blocked, and unrun gates are not
+reclassified.
 
-**Owner-approved exception permits proceeding toward M6/M7; final release is not authorized.** M5.6 hosted instrumented qualification is pending. Keep the strict KCSAN gate failed in the qualification record. No historical acceptance criteria are changed.
+## Historical pre-closure snapshot
+
+**At this snapshot:** owner approval permitted proceeding toward M6/M7, but
+final release was not authorized and hosted M5.6 qualification was pending.
+Strict KCSAN remained failed; no acceptance criterion changed.
 
 | Gate | Status | Evidence / limit |
 |---|---|---|
@@ -45,10 +54,10 @@ The first invalid self-test attempt used an initramfs without its self-test exec
 
 The approval permits proceeding toward M6 and M7 after M5 closure. It does not change `M5_5_RUNTIME_FAIL`, authorize suppressing diagnostics, claim universal race freedom, or authorize final release publication. The exception applies only to the documented report and configuration. Any new report involving the accelerator or change in runtime behavior requires a fresh owner decision.
 
-This owner decision is an acceptance record, not a test result. Historical strict failures, the blocked initialization rollback test, the `NOT_RUN` deliberate KASAN/UBSAN self-tests, and the overwritten initial self-test log disclosure remain unchanged. M5 closure remains pending hosted M5.6 qualification.
+This owner decision is an acceptance record, not a test result. Historical strict failures, the blocked initialization rollback test, the `NOT_RUN` deliberate KASAN/UBSAN self-tests, and the overwritten initial self-test log disclosure remain unchanged. At the time of this approval, M5 closure still awaited hosted M5.6 qualification; the later verified closure is in [qualification](qualification.md).
 
 ## M5.6 workflow inputs and scope
 
 `.github/workflows/m5-instrumented.yml` runs only by manual dispatch or weekly schedule. It pins the official Linux 6.12.92 source archive, Kernel A `.config`, prebuilt `bzImage`, and `Module.symvers` by SHA-256; prepares matching headers and builds only the current external module and guest; then runs the strict 30-trial workload plus both allocation-failure scenarios. It uploads the kernel identity/config, serial logs, validators, CSVs, and failure diagnostics. The ordinary per-PR workflow remains independent.
 
-The kernel source, original config, image, and `Module.symvers` are hash-pinned. The resolved `.config` is copied to a visible artifact name because Actions upload-artifact excludes dotfiles by default. The workflow records the archived and hosted compilers; hosted GCC must meet Linux 6.12's documented GCC 5.1 minimum, and exact module load/runtime remains the compatibility check. Package sources and runner image are not a bit-for-bit pinned toolchain. Hosted instrumented execution remains `NOT_RUN` until the default-branch dispatch completes.
+The kernel source, original config, image, and `Module.symvers` are hash-pinned. The resolved `.config` is copied to a visible artifact name because Actions upload-artifact excludes dotfiles by default. The workflow records the archived and hosted compilers; hosted GCC must meet Linux 6.12's documented GCC 5.1 minimum, and exact module load/runtime remains the compatibility check. Package sources and runner image are not a bit-for-bit pinned toolchain. The default-branch dispatch subsequently completed in [run 47892997488](https://github.com/nhatminh06/linux-virtual-accelerator/actions/runs/47892997488).

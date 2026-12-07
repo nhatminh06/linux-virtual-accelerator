@@ -1,4 +1,8 @@
-# Validation record — 2026-11-04
+# Historical validation record — 2026-11
+
+These dated results remain as originally observed. The current candidate is
+qualified in [qualification.md](qualification.md); its 29-result protocol,
+instrumentation, and benchmark data supersede this page for current claims.
 
 ## Environment
 

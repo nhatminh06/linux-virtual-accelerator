@@ -1,7 +1,8 @@
 # Driver ownership and locking model
 
-This audit describes the M1–M3 implementation in `driver/vaccel.c`; M4 adds
-qualification coverage without changing the driver or UAPI.
+This audit describes the implementation in `driver/vaccel.c`. M4 and M5 added
+qualification coverage; the current executable candidate and limits are in the
+[qualification matrix](qualification.md).
 
 ## Ownership
 

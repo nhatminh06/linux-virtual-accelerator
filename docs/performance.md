@@ -1,67 +1,33 @@
-# Performance
+# Final ordinary benchmark campaign
 
-`vaccel_bench` emits raw CSV timestamps from `CLOCK_MONOTONIC`. It performs 100
-unreported warmups and then measures synchronous ioctl round trips and
-asynchronous submit-to-read round trips. `analysis.py` uses only Python's
-standard library to report count, throughput, mean, p50, p95, and p99 and writes
-a latency-over-iteration SVG beside the CSV.
+The final non-instrumented [main run 47890716629](https://github.com/nhatminh06/linux-virtual-accelerator/actions/runs/47890716629) measured the software control path at commit `45623d9e33c0f74e564d1655c1691f686061ebfb`. It ran Linux 6.8.0-155-generic in QEMU 8.2.2 TCG, with two Haswell vCPUs and 2 GiB guest memory on an Ubuntu 24.04.5 hosted runner (four host CPUs, about 16 GB host RAM). Guest, compat, and external-module compiler: GCC 13.3.0. The [manifest](evidence/m6-b-manifest.json) records image/config hashes, exact toolchain strings, commands, and checksums.
+
+`vaccel_bench` discarded 100 warmups per run and recorded 1,000 synchronous and 1,000 asynchronous operations per CSV. Queue depths 1, 8, 32 and 64 each had three trials; two depth-32 clients ran concurrently in a separate workload. The [14 raw CSVs](evidence/m6-b-ordinary-csv/) and [per-trial summaries](evidence/m6-b-per-trial.csv) are committed. Numbers below are medians of three **per-trial** statistics, using the existing [`analysis.py`](../benchmarks/analysis.py) percentile method and each mode's own first-start/last-end throughput window. Ranges show trial-to-trial throughput variation, not confidence intervals.
+
+| Depth | Sync p50 / p95 / p99 (µs) | Sync commands/s, median (range) | Async p50 / p95 / p99 (µs) | Async commands/s, median (range) |
+|---:|---:|---:|---:|---:|
+| 1 | 10.369 / 11.310 / 48.720 | 59,943 (57,843–63,556) | 67.839 / 104.715 / 128.160 | 12,712 (12,209–14,200) |
+| 8 | 10.307 / 11.173 / 25.297 | 61,750 (59,869–62,653) | 204.110 / 325.505 / 372.253 | 20,232 (19,104–26,054) |
+| 32 | 10.440 / 11.347 / 27.498 | 62,102 (61,633–64,450) | 615.073 / 711.088 / 748.354 | 26,265 (25,986–26,871) |
+| 64 | 10.322 / 11.779 / 50.948 | 62,236 (57,845–62,362) | 1,233.970 / 1,349.396 / 1,393.927 | 25,936 (24,011–26,061) |
+
+![Asynchronous p50, p95 and p99 latency by queue depth](evidence/m6-b-async-latency.svg)
+
+![Asynchronous throughput medians and trial ranges by queue depth](evidence/m6-b-async-throughput.svg)
+
+Higher depth raised asynchronous latency substantially while throughput rose from depth 1 to 32 and then levelled off in this campaign. Synchronous latency was roughly 10 µs at p50 across depths. The two concurrent clients reported separate async p50/p95/p99 values of **673.637/1,189.216/1,383.326 µs** and **703.466/1,240.644/1,384.061 µs**, with separate 21,516 and 19,233 commands/s windows. Their throughput values must not be added as an aggregate rate because the harness records independent start/end windows. Their different tail latencies and rates show contention and scheduling variation; one paired TCG run does not isolate a cause.
+
+Synchronous latency covers ioctl entry through return; asynchronous latency covers submit through completion read, including queue wait. `CLOCK_MONOTONIC` timestamps and throughput include QEMU TCG, host scheduling, and guest overhead. These are **not** GPU results, physical accelerator performance, CUDA results, or evidence of speedup over another implementation. The KASAN/UBSAN/lockdep campaign is [qualification evidence](qualification.md), not a performance baseline. Earlier 2026-11 measurements remain [historical](validation.md).
+
+## Reproduce the analysis
+
+The raw CSVs can be analyzed without a VM or extra Python packages:
 
 ```sh
-mkdir -p benchmarks/results
-./userspace/vaccel_bench 10000 32 > benchmarks/results/run-1.csv
-./benchmarks/analysis.py benchmarks/results/run-1.csv
+for csv in docs/evidence/m6-b-ordinary-csv/*.csv; do
+  python3 benchmarks/analysis.py "$csv"
+done
+(cd docs/evidence/m6-b-ordinary-csv && sha256sum -c SHA256SUMS)
 ```
 
-Record `uname -a`, kernel commit/config, compiler version, QEMU version and full
-command, host CPU/memory, vCPU count, iteration count, and parallel client count.
-Repeat trials rather than treating one run as stable. Vary queue depth from 1 to
-64 and run several benchmark processes concurrently for client scaling. The
-baseline does not separately measure queue wait and execution time in userspace;
-completion records expose kernel submission/completion timestamps for deeper
-analysis.
-
-QEMU results include virtualization, scheduling, and emulation overhead and are
-not evidence about a physical accelerator or GPU.
-
-## Measured QEMU results
-
-Linux 7.2.11-1-cachyos ran under QEMU 11.1.2 TCG with two Haswell vCPUs and 2
-GiB RAM. Each row is the median summary across three 1,000-command trials;
-latencies are asynchronous end-to-end nanoseconds.
-
-| Queue depth | p50 | p95 | p99 | commands/s |
-|---:|---:|---:|---:|---:|
-| 1 | 35,244 | 46,528 | 77,746 | 23,348 |
-| 8 | 188,360 | 238,267 | 262,876 | 22,569 |
-| 32 | 706,830 | 817,233 | 857,307 | 23,275 |
-| 64 | 1,360,514 | 1,579,516 | 1,623,811 | 23,775 |
-
-Two simultaneous depth-32 clients completed 1,000 asynchronous commands each.
-Their p50/p95/p99 values were 653,366/757,093/790,287 ns and
-837,314/1,249,024/1,338,564 ns. Per-process throughput was 24,580 and 18,469
-commands/s. TCG scheduling explains part of the imbalance.
-
-Raw CSV, summaries, SVGs, and the serial log are in the gitignored
-`benchmarks/results/qemu-7.2.11-2026-11-04/` directory in the validated worktree.
-
-The 2026-11-07 audit reran the identical 14 workloads after changes outside the
-driver's command hot path. Median async throughput across queue depths was
-12,999–19,167 commands/s, lower and noisier than the earlier 22,569–23,775
-commands/s range. A single paired TCG run cannot distinguish host scheduling
-noise from a regression, so no performance conclusion is claimed. Its raw data
-is preserved separately under `benchmarks/results/audit-qemu-7.2.11-2026-11-07/`.
-
-The 2026-11-09 final qualification repeated the same 14 workloads. Median
-asynchronous summaries across three trials were:
-
-| Queue depth | p50 | p95 | p99 | commands/s |
-|---:|---:|---:|---:|---:|
-| 1 | 37,263 | 75,909 | 113,987 | 20,232 |
-| 8 | 189,783 | 254,293 | 279,714 | 22,649 |
-| 32 | 715,153 | 834,706 | 854,316 | 22,931 |
-| 64 | 1,404,908 | 1,627,330 | 1,662,379 | 23,060 |
-
-Two simultaneous depth-32 clients reported p50/p95/p99 values of
-650,248/815,651/874,978 ns and 814,362/1,355,169/1,415,890 ns. These QEMU
-TCG measurements are validation evidence, not NVIDIA GPU performance, and are
-not treated as a speedup or regression against earlier runs.
+`analysis.py` prints mode, count, mean, p50/p95/p99, and commands/s for each trial and writes a latency-over-iteration SVG beside each input. The published tables and summary plots use those per-trial results. To rerun the *campaign*, follow [runtime qualification](runtime-validation.md) with a matching Linux image/build tree and `--profile ordinary --concurrency-trials 30`; use a fresh output directory and the exact main commit above for comparison. The source ZIP and SHA256 are in [qualification](qualification.md); the committed CSVs are durable public raw data.

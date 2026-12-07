@@ -1,15 +1,28 @@
 # Linux Virtual Accelerator
 
-An educational, software-only Linux misc driver that models the control path of
-an accelerator without pretending to be GPU hardware. `/dev/vaccel` supports a
+An educational, software-only Linux character driver that models an accelerator
+control path. It is not a GPU driver, CUDA implementation, or physical accelerator.
+`/dev/vaccel` supports a
 synchronous add ioctl and bounded asynchronous submission with per-open
 completions, blocking/nonblocking `read(2)`, and `poll(2)`.
 
-```text
-client fd A --ioctl--\                 /-- completion ring A -- read/poll A
-client fd B --ioctl----> global FIFO -> worker
-client fd C --ioctl--/                 \-- completion ring B/C (isolated)
+```mermaid
+flowchart LR
+    A[Client A fd] -->|submit ioctl| Q[Global 64-command FIFO]
+    B[Client B fd] -->|submit ioctl| Q
+    Q --> W[Single kernel worker]
+    W --> RA[Client A completion ring]
+    W --> RB[Client B completion ring]
+    RA -->|read / poll| A
+    RB -->|read / poll| B
 ```
+
+Each open file description owns a completion ring and client reference. Accepted
+commands reserve a ring slot and hold that reference through worker completion;
+close discards pending results safely. The client mutex protects each ring and
+its ownership accounting; a spinlock protects the shared FIFO. The worker drops
+the FIFO lock before taking a client mutex. [Architecture](docs/architecture.md)
+and [ownership details](docs/concurrency-ownership.md) explain the lifecycle.
 
 ## Build and use
 
@@ -55,7 +68,7 @@ QEMU_APPEND=ignore_loglevel ./scripts/run-qemu.sh > build/guest/qemu.log 2>&1
 ./scripts/extract-guest-results.py build/guest/qemu.log benchmarks/results/run
 ```
 
-The static PID 1 runs all six native/compat tests, reloads the module 20 times, benchmarks four
+The static PID 1 runs seven native/compat tests, reloads the module 20 times, benchmarks four
 queue depths and two concurrent clients, emits artifacts over serial, and powers
 off. `scripts/run-qemu.sh` accepts
 `GUEST_BUILD_DIR`, `KERNEL_IMAGE`, `INITRAMFS_IMAGE`, `QEMU_MEMORY`, `QEMU_SMP`,
@@ -66,7 +79,7 @@ off. `scripts/run-qemu.sh` accepts
 - `make host-test`: self-contained synthetic harness and failure-propagation regressions.
 - `make build`: module, userspace programs, and test compile checks.
 - `make test`: runtime tests only when `/dev/vaccel` exists; otherwise BLOCKED.
-- `make guest-test`: interactive-guest test helper; the automated init runs all six tests.
+- `make guest-test`: interactive-guest test helper; the automated init runs seven tests.
 - `make bench`: write raw CSV and print p50/p95/p99 summaries.
 
 The benchmark uses `CLOCK_MONOTONIC`, discards 100 warmups, and reports
@@ -79,17 +92,25 @@ The CI runtime job builds a matching Ubuntu kernel/module pair and runs the suit
 under bounded QEMU TCG. It uploads logs and evidence even when qualification
 fails. See [reproducible runtime qualification](docs/runtime-validation.md).
 
-## Current validation
+## Qualified main candidate
 
-The final QEMU run passed all 28 orchestration checks on Linux
-7.2.11-1-cachyos, including five native tests, one static 32-bit compat test,
-20 reload cycles, and 14 benchmark workloads. Raw evidence is under the
-gitignored `benchmarks/results/release-qemu-7.2.11-2026-11-09/` directory in this worktree.
-The licensing-metadata cleanup was requalified with the same 28 checks on
-2026-11-18; its serial log is also retained locally under the gitignored
-`build/guest/` directory.
-See [testing](docs/testing.md), [performance](docs/performance.md), and
-[limitations](docs/limitations.md).
+Commit `45623d9e33c0f74e564d1655c1691f686061ebfb` passed ordinary and
+instrumented hosted QEMU runs: 29/29 result markers, 14/14 CSVs, and 30
+concurrency trials with 1,920/1,920 exactly-once shared completions in each.
+The instrumented run verified KASAN, UBSAN module references, active lockdep,
+and both allocation-failure scenarios. **M5 is closed with owner-accepted
+limitations**: strict KCSAN remains FAIL, initialization rollback injection is
+BLOCKED, and deliberate sanitizer detector self-tests are NOT_RUN. See the
+[current qualification matrix](docs/qualification.md) and [historical record](docs/validation.md).
+
+The final ordinary campaign's median async p50 was 67.8 µs at depth 1 and
+615.1 µs at depth 32; median throughput was 12,712 and 26,265 commands/s.
+These QEMU TCG figures measure a virtual control path. [Raw CSVs, trial ranges,
+and plots](docs/performance.md) are available for review.
+
+CI runs ordinary build/runtime checks on pull requests and merged `main`; the
+separate pinned Kernel A instrumented workflow runs manually or weekly. It is
+not an ordinary PR gate. Both upload evidence and failure diagnostics.
 
 ## Design documentation
 
@@ -97,6 +118,7 @@ See [testing](docs/testing.md), [performance](docs/performance.md), and
 - [Concurrency and ownership](docs/concurrency.md)
 - [Testing](docs/testing.md)
 - [Validation record](docs/validation.md)
+- [Current qualification and evidence manifest](docs/qualification.md)
 - [Independent audit](docs/audit-summary.md)
 - [Performance](docs/performance.md)
 - [Limitations](docs/limitations.md)
