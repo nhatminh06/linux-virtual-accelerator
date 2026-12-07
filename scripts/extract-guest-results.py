@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
-import re
 import sys
 from pathlib import Path
 
+from guest_log import validate_log
 
 if len(sys.argv) != 3:
-    raise SystemExit(f"usage: {sys.argv[0]} QEMU_LOG OUTPUT_DIR")
-source, output = Path(sys.argv[1]), Path(sys.argv[2])
-output.mkdir(parents=True, exist_ok=True)
-current = None
-files = 0
-for raw in source.read_text(errors="replace").splitlines():
-    line = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", raw).rstrip("\r")
-    if line.startswith("VACCEL_ARTIFACT_BEGIN "):
-        current = (output / Path(line.split(" ", 1)[1]).name).open("w")
-    elif line.startswith("VACCEL_ARTIFACT_END "):
-        if current:
-            current.close()
-            files += 1
-            current = None
-    elif current:
-        current.write(line + "\n")
-if current:
-    current.close()
-    raise SystemExit("unterminated artifact in serial log")
-print(f"extracted {files} artifacts to {output}")
+    raise SystemExit(f'usage: {sys.argv[0]} QEMU_LOG OUTPUT_DIR')
+try:
+    artifacts, _ = validate_log(sys.argv[1])
+    output = Path(sys.argv[2])
+    # Validate every artifact before creating output; refuse to overwrite evidence.
+    if any((output / Path(name).name).exists() for name in artifacts):
+        raise ValueError('output artifacts already exist; use a fresh directory')
+    output.mkdir(parents=True, exist_ok=True)
+    for name, body in artifacts.items():
+        with (output / Path(name).name).open('x', encoding='utf-8') as target:
+            target.write(body)
+except (OSError, ValueError) as error:
+    raise SystemExit(f'artifact extraction: FAIL: {error}')
+print(f'extracted {len(artifacts)} validated artifacts to {output}')

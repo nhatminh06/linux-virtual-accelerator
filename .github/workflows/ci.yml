@@ -12,7 +12,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y gcc-multilib linux-headers-generic shellcheck
       - name: Build module, programs, and native tests
@@ -26,5 +28,55 @@ jobs:
           file tests/test_compat32 | grep -q 'ELF 32-bit'
       - name: Check scripts
         run: |
-          shellcheck scripts/*.sh
-          python3 -m py_compile benchmarks/analysis.py scripts/extract-guest-results.py
+          shellcheck scripts/*.sh tests/*.sh
+          python3 -m py_compile benchmarks/analysis.py scripts/*.py tests/*.py tests/fixtures/*.py
+      - name: Run self-contained host harness regressions
+        run: make host-test
+
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Qualify the PR candidate, rather than GitHub's synthetic merge commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install matching kernel image, headers, and guest tools
+        run: |
+          mkdir -p build/runtime
+          sudo apt-get update
+          sudo apt-get install -y linux-image-generic linux-headers-generic gcc-multilib qemu-system-x86 cpio kmod
+          dpkg-query -W > build/runtime/packages.txt
+          release="$(find /usr/src -maxdepth 1 -type d -name 'linux-headers-*-generic' -printf '%f\n' | sort -V | tail -1)"
+          release="${release#linux-headers-}"
+          test -n "$release"
+          test -f "/lib/modules/$release/build/Makefile"
+          test -f "/boot/vmlinuz-$release"
+          sudo cp "/boot/vmlinuz-$release" build/runtime/vmlinuz
+          sudo chown "$(id -u):$(id -g)" build/runtime/vmlinuz
+          chmod 644 build/runtime/vmlinuz
+          echo "KDIR=/lib/modules/$release/build" >> "$GITHUB_ENV"
+          echo "KERNEL_IMAGE=$GITHUB_WORKSPACE/build/runtime/vmlinuz" >> "$GITHUB_ENV"
+      - name: Build and qualify exact candidate in QEMU TCG
+        env:
+          GUEST_CC: gcc
+          COMPAT_CC: gcc
+          # pull_request normally supplies a merge SHA; the checkout above uses the head.
+          EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python3 scripts/runtime-validation.py --origin hosted --output build/runtime/run \
+            --build-timeout 300 --boot-timeout 120 --execution-timeout 180
+      - name: Upload qualification evidence and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: runtime-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            build/runtime/packages.txt
+            build/runtime/run/*.log
+            build/runtime/run/evidence.json
+            build/runtime/run/summary.md
+            build/runtime/run/artifacts/*.csv
+          if-no-files-found: error
+          retention-days: 14

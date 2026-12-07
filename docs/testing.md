@@ -25,9 +25,22 @@ parameter for `test_saturation`; normal and benchmark runs use the zero default.
 by the guest harness, including 12 benchmark markers, and rejects missing or
 duplicate results, missing artifacts, guest failures, kernel diagnostics, and
 incomplete shutdown. `tests/test_validate_guest_log.sh` checks those failure
-cases against a copy of the qualified log.
+cases against deterministic synthetic output by default; pass a real serial log as
+an optional argument. Synthetic input proves harness behavior only.
 
 The 2026-11-09 final run added a static i386 musl test. The 64-bit guest had
 `CONFIG_COMPAT=y` and `CONFIG_IA32_EMULATION=y`; the binary was verified as
 ELF32 before boot and passed both ioctl paths at runtime. All 28 orchestration
 markers passed, including the prior five native tests and lifecycle coverage.
+
+## Reproducible host and runtime checks
+
+Run `make host-test` from a fresh clone; it requires make, Python 3, Bash, and a
+C compiler for runner identity queries, but no kernel module or historical logs.
+`make check` runs these regressions plus dependency checks. The host suite tests
+real Makefile failure propagation, complete serial/CSV validation, extraction,
+boot/execution deadlines, and evidence capture using a controlled external
+process. The controlled process is not driver runtime evidence.
+
+See [runtime qualification](runtime-validation.md) for local and hosted commands,
+resource budgets, evidence files, and the separate acceptance gates.
