@@ -57,10 +57,11 @@ jobs:
             build/m5.6/kernel/output/Module.symvers
           make -C build/m5.6/kernel/source O="$GITHUB_WORKSPACE/build/m5.6/kernel/output" \
             ARCH=x86_64 olddefconfig
-          for setting in CONFIG_KASAN=y CONFIG_UBSAN=y CONFIG_PROVE_LOCKING=y \
-            CONFIG_LOCKDEP=y CONFIG_SMP=y CONFIG_IA32_EMULATION=y CONFIG_COMPAT=y \
-            CONFIG_SERIAL_8250_CONSOLE=y CONFIG_FAULT_INJECTION=y CONFIG_FAILSLAB=y \
-            CONFIG_RANDSTRUCT_NONE=y CONFIG_MODULES=y; do
+          for setting in CONFIG_KASAN=y CONFIG_KASAN_GENERIC=y CONFIG_UBSAN=y \
+            CONFIG_PROVE_LOCKING=y CONFIG_LOCKDEP=y CONFIG_SMP=y CONFIG_IA32_EMULATION=y \
+            CONFIG_COMPAT=y CONFIG_BLK_DEV_INITRD=y CONFIG_SERIAL_8250_CONSOLE=y \
+            CONFIG_DEBUG_FS=y CONFIG_FAULT_INJECTION=y CONFIG_FAULT_INJECTION_DEBUG_FS=y \
+            CONFIG_FAILSLAB=y CONFIG_RANDSTRUCT_NONE=y CONFIG_MODULES=y; do
             grep -Fx "$setting" build/m5.6/kernel/output/.config
           done
           cp build/m5.6/kernel/output/.config build/m5.6/kernel/resolved.config
