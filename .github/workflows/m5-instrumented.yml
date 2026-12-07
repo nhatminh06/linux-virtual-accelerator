@@ -25,8 +25,13 @@ jobs:
       - name: Install kernel and guest build tools
         run: |
           timeout --signal=TERM --kill-after=5s 600s sudo apt-get update
-          timeout --signal=TERM --kill-after=5s 600s sudo apt-get install -y bc bison build-essential cpio curl dwarves flex \
+          timeout --signal=TERM --kill-after=5s 600s sudo apt-get install -y --no-install-recommends bc bison build-essential cpio curl dwarves flex \
             gcc-multilib libelf-dev libssl-dev qemu-system-x86 rsync xz-utils
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: build/m5.6/kernel/linux-6.12.92.tar.xz
+          key: linux-6.12.92-0fe376b7db3cac4456b38291bee4faa7091cb8befaa6f9870314f5d1282f9e3e
 
       - name: Fetch pinned Linux source and prepare the matching Kbuild tree
         id: inputs
@@ -38,9 +43,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/m5.6/kernel/source build/m5.6/kernel/output
-          curl --fail --location --retry 3 --connect-timeout 30 \
-            https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.92.tar.xz \
-            -o build/m5.6/kernel/linux-6.12.92.tar.xz
+          if [ ! -f build/m5.6/kernel/linux-6.12.92.tar.xz ]; then
+            curl --fail --location --retry 3 --connect-timeout 30 \
+              https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.92.tar.xz \
+              -o build/m5.6/kernel/linux-6.12.92.tar.xz
+          fi
           echo "$SOURCE_SHA256  build/m5.6/kernel/linux-6.12.92.tar.xz" | sha256sum --check
           echo "$SOURCE_SHA256" > build/m5.6/kernel/source.sha256
           echo "$CONFIG_SHA256  docs/evidence/m5.6-final/kernel-a.config" | sha256sum --check

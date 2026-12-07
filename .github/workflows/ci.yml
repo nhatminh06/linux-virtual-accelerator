@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -16,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y gcc-multilib linux-headers-generic shellcheck
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-multilib linux-headers-generic shellcheck
       - name: Build module, programs, and native tests
         run: |
           headers="$(find /usr/src -maxdepth 1 -type d -name 'linux-headers-*-generic' | sort -V | tail -1)"
@@ -46,7 +47,10 @@ jobs:
         run: |
           mkdir -p build/runtime
           sudo apt-get update
-          sudo apt-get install -y linux-image-generic linux-headers-generic gcc-multilib qemu-system-x86 cpio kmod
+          image="$(apt-cache depends linux-image-generic | awk '$1 == "Depends:" && $2 ~ /^linux-image-[0-9]/ {print $2; exit}')"
+          headers="$(apt-cache depends linux-headers-generic | awk '$1 == "Depends:" && $2 ~ /^linux-headers-[0-9]/ {print $2; exit}')"
+          test -n "$image" && test -n "$headers"
+          sudo apt-get install -y --no-install-recommends "$image" "$headers" gcc-multilib qemu-system-x86 cpio kmod
           dpkg-query -W > build/runtime/packages.txt
           release="$(find /usr/src -maxdepth 1 -type d -name 'linux-headers-*-generic' -printf '%f\n' | sort -V | tail -1)"
           release="${release#linux-headers-}"
