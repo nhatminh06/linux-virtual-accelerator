@@ -141,7 +141,7 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash scripts/run-qemu.sh \
             > "$out/serial.log" 2>&1
           python3 scripts/validate-fault-log.py client "$out/serial.log" \
-            > "$out/validation.log" 2>&1
+            > "$out/validation.log" 2>&1 || { cat "$out/validation.log"; exit 1; }
 
       - name: Run command allocation-failure regression
         id: fault-command
@@ -165,7 +165,7 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash scripts/run-qemu.sh \
             > "$out/serial.log" 2>&1
           python3 scripts/validate-fault-log.py command "$out/serial.log" \
-            > "$out/validation.log" 2>&1
+            > "$out/validation.log" 2>&1 || { cat "$out/validation.log"; exit 1; }
 
       - name: Require all instrumented gates
         if: always()
