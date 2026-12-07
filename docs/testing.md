@@ -7,7 +7,7 @@ module through kbuild. Runtime testing is guest-only.
 |---|---|
 | `test_basic` | positive, negative, zero, signed overflow |
 | `test_async` | nonblocking empty read, multiple IDs/results, poll readiness |
-| `test_concurrent` | 30 seeded trials: four submitters/readers share one descriptor while a separate client completes independently; exact IDs/results, no duplicate or missing completions, duplicate-FD lifetime, and accounting |
+| `test_concurrent` | 30 seeded trials by default; four submitters/readers share one descriptor while a separate client completes independently; exact IDs/results, no duplicate or missing completions, duplicate-FD lifetime, and accounting. `CONCURRENCY_TRIALS` selects a reproducible count; Kernel B requires at least 100. |
 | `test_copy_fault` | protected invalid completion destination returns `EFAULT`; retry delivers the retained completion exactly once |
 | `test_invalid` | invalid submit/synchronous ioctl pointers, invalid operation/read size, interrupted blocking read, close with work |
 | `test_saturation` | deterministic `EAGAIN`, recovery, close with 64 pending requests |

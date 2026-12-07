@@ -36,14 +36,20 @@ DIAGNOSTICS = re.compile(
     re.IGNORECASE)
 QEMU_TCG_FEATURE_WARNING = re.compile(
     r"qemu-system-x86_64: warning: TCG doesn't support requested feature: "
-    r'CPUID\.[0-9A-F]+H:[A-Z]+\.[a-z0-9_-]+ \[bit [0-9]+\]'
+    r'CPUID(?:\.[0-9A-F]+H:[A-Z]+\.[a-z0-9_-]+|'
+    r'\[eax=[0-9A-F]+h(?:,ecx=[0-9A-F]+h)?\]\.[A-Z]+\.[a-z0-9_-]+) '
+    r'\[bit [0-9]+\]'
 )
+KCSAN_INFORMATIONAL = re.compile(
+    r'^(?:\[\s*[0-9.]+\]\s*)?kcsan: (?:enabled early|strict mode configured|'
+    r'selftest: [0-9]+/[0-9]+ tests passed)$', re.IGNORECASE)
 
 
 def diagnostic_findings(text):
     return [{'line': number, 'text': line.strip()} for number, line in enumerate(
         text.splitlines(), 1) if DIAGNOSTICS.search(line) and
         'kasan: KernelAddressSanitizer initialized' not in line and
+        not KCSAN_INFORMATIONAL.fullmatch(line.strip()) and
         not QEMU_TCG_FEATURE_WARNING.fullmatch(line.strip())]
 
 
@@ -72,7 +78,7 @@ def metric_fields(line, prefix, expected):
     return fields
 
 
-def parse_concurrency(line):
+def parse_concurrency(line, expected_trials=None):
     keys = ('trials', 'submitters', 'readers', 'clients', 'requests_per_trial',
             'queue_capacity', 'shared_accepted', 'shared_completed',
             'independent_accepted', 'independent_completed', 'recovery_accepted',
@@ -86,6 +92,8 @@ def parse_concurrency(line):
         raise ValueError('malformed concurrency seed range')
     result['seeds'] = {'first': start, 'last': end}
     trials = result['trials']
+    if expected_trials is not None and trials != expected_trials:
+        raise ValueError('concurrency trial count does not match requested profile')
     if (trials < 30 or result['submitters'] < 2 or result['readers'] < 2 or
         result['clients'] < 2 or result['requests_per_trial'] <= 0 or
         result['requests_per_trial'] > result['queue_capacity'] or
@@ -137,7 +145,9 @@ def validate_csv(content):
         raise ValueError(f'expected 1000 sync and 1000 async rows, found {dict(counts)}')
 
 
-def validate_log(path):
+def validate_log(path, expected_profile=None, expected_trials=30):
+    if expected_profile not in (None, 'ordinary', 'kernel-a', 'kernel-b') or expected_trials < 30:
+        raise ValueError('invalid expected profile or trial count')
     text = Path(path).read_text(encoding='utf-8')
     text = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', text)
     findings = diagnostic_findings(text)
@@ -155,6 +165,9 @@ def validate_log(path):
     guest = None
     instrumentation = None
     instrumentation_final = None
+    kcsan = None
+    kcsan_final = None
+    profile_marker = None
     concurrency = copy_fault = saturation = None
     for line in text.splitlines():
         if line.startswith('VACCEL_ARTIFACT_BEGIN '):
@@ -174,7 +187,7 @@ def validate_log(path):
         elif line.startswith('test_concurrent:'):
             if final or concurrency is not None:
                 raise ValueError('duplicate or late concurrency metrics')
-            concurrency = parse_concurrency(line)
+            concurrency = parse_concurrency(line, expected_trials)
         elif line.startswith('test_copy_fault:'):
             if final or copy_fault is not None:
                 raise ValueError('duplicate or late copy-fault metrics')
@@ -239,6 +252,36 @@ def validate_log(path):
                     concurrency is None or copy_fault is None or saturation is None):
                 raise ValueError('final instrumentation evidence preceded workload completion')
             instrumentation_final = 1
+        elif line.startswith('VACCEL_KCSAN '):
+            if kcsan is not None or final or results or expected_profile not in (None, 'kernel-b'):
+                raise ValueError('unexpected, duplicate, or late KCSAN evidence')
+            fields = protocol_fields(line, 'VACCEL_KCSAN ')
+            required = {'enabled', 'online_cpus', 'setup_watchpoints', 'data_races', 'report_races'}
+            if set(fields) != required or fields['enabled'] != '1':
+                raise ValueError('KCSAN is inactive or evidence is incomplete')
+            try:
+                if int(fields['online_cpus']) < 2 or any(int(fields[key]) < 0 for key in required - {'enabled'}):
+                    raise ValueError('invalid KCSAN runtime counters or CPU count')
+            except ValueError as error:
+                raise ValueError('invalid KCSAN runtime counters or CPU count') from error
+            if int(fields['data_races']) or int(fields['report_races']):
+                raise ValueError('KCSAN reported a race during clean workload')
+            if int(fields['setup_watchpoints']) <= 0:
+                raise ValueError('KCSAN did not instrument any runtime accesses')
+            kcsan = fields
+        elif line.startswith('VACCEL_KCSAN_FINAL '):
+            if kcsan_final is not None or final or kcsan is None:
+                raise ValueError('missing, duplicate, or late final KCSAN evidence')
+            fields = protocol_fields(line, 'VACCEL_KCSAN_FINAL ')
+            if set(fields) != {'enabled', 'data_races', 'report_races'} or fields['enabled'] != '1':
+                raise ValueError('KCSAN was not active after workload')
+            if any(int(fields[key]) for key in ('data_races', 'report_races')):
+                raise ValueError('KCSAN reported a race during clean workload')
+            kcsan_final = fields
+        elif line.startswith('VACCEL_PROFILE '):
+            if profile_marker is not None or final or len(line.split()) != 2:
+                raise ValueError('duplicate or malformed profile marker')
+            profile_marker = line.split()[1]
         elif line.startswith('VACCEL_'):
             raise ValueError('unknown guest protocol marker')
         elif 'reboot: Power down' in line:
@@ -247,6 +290,23 @@ def validate_log(path):
             shutdown = True
     if current or not final or not shutdown or guest is None:
         raise ValueError('truncated guest execution or missing guest identity')
+    if expected_profile is None:
+        expected_profile = 'kernel-b' if kcsan is not None else (
+            'kernel-a' if instrumentation and instrumentation['mode'] == 'instrumented' else 'ordinary')
+    if profile_marker is not None and profile_marker != expected_profile:
+        raise ValueError('guest profile does not match expected profile')
+    if expected_profile == 'kernel-b' and profile_marker != 'kernel-b':
+        raise ValueError('missing explicit Kernel B profile marker')
+    if expected_profile == 'kernel-b' and (
+            kcsan is None or kcsan_final is None or not instrumentation or
+            instrumentation.get('debugfs') != 'mounted'):
+        raise ValueError('missing KCSAN profile evidence')
+    if expected_profile != 'kernel-b' and kcsan is not None:
+        raise ValueError('KCSAN evidence does not match expected profile')
+    if expected_profile == 'kernel-a' and (not instrumentation or instrumentation['mode'] != 'instrumented'):
+        raise ValueError('missing Kernel A profile evidence')
+    if expected_profile == 'ordinary' and instrumentation and instrumentation['mode'] == 'instrumented':
+        raise ValueError('instrumented profile does not match expected ordinary profile')
     if instrumentation and instrumentation['mode'] == 'instrumented' and instrumentation_final != 1:
         raise ValueError('lockdep was not confirmed active after the workload')
     return artifacts, {'expected_results': 29, 'observed_results': sum(results.values()),
@@ -254,6 +314,8 @@ def validate_log(path):
                        'copy_fault': copy_fault, 'saturation': saturation,
                        'kernel_diagnostics': [], 'instrumentation': instrumentation,
                        'instrumentation_final': instrumentation_final,
+                       'kcsan': kcsan, 'kcsan_final': kcsan_final,
+                       'expected_profile': expected_profile, 'expected_trials': expected_trials,
                        'expected_artifacts': 14, 'observed_artifacts': len(artifacts),
                        'guest_kernel_release': guest[0], 'guest_architecture': guest[1],
                        'synthetic': 'SYNTHETIC HARNESS FIXTURE' in text}

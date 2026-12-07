@@ -14,6 +14,33 @@
 
 static int failures;
 static int instrumented;
+static int kcsan_profile;
+
+static int read_value(const char *path, const char *key)
+{
+	char buffer[4096], needle[64], *value;
+	int fd = open(path, O_RDONLY);
+	ssize_t length;
+	if (fd < 0)
+		return -1;
+	length = read(fd, buffer, sizeof(buffer) - 1);
+	close(fd);
+	if (length <= 0)
+		return -1;
+	buffer[length] = '\0';
+	snprintf(needle, sizeof(needle), "%s:", key);
+	value = strstr(buffer, needle);
+	return value ? atoi(value + strlen(needle)) : -1;
+}
+
+static void kcsan_marker(const char *marker)
+{
+	int enabled = read_value("/sys/kernel/debug/kcsan", "enabled");
+	int races = read_value("/sys/kernel/debug/kcsan", "data_races");
+	int reports = read_value("/sys/kernel/debug/kcsan", "report_races");
+	if (kcsan_profile)
+		printf("%s enabled=%d data_races=%d report_races=%d\n", marker, enabled, races, reports);
+}
 
 static int debugfs_file(const char *path)
 {
@@ -158,20 +185,36 @@ int main(void)
 		"test_compat32", "test_copy_fault",
 	};
 	static const char *depths[] = { "1", "8", "32", "64" };
+	char profile[32] = "ordinary";
 	struct utsname uts;
 	char path[128], output[128];
 	int i, trial, status;
 	pid_t first, second;
 
 	setvbuf(stdout, NULL, _IONBF, 0);
-	instrumented = getenv("VACCEL_INSTRUMENTED") != NULL || access("/vaccel/instrumented", F_OK) == 0;
+	{
+		int fd = open("/vaccel/profile", O_RDONLY);
+		ssize_t n = fd >= 0 ? read(fd, profile, sizeof(profile) - 1) : -1;
+		if (fd >= 0) close(fd);
+		if (n > 0) { while (n > 0 && (profile[n - 1] == '\n' || profile[n - 1] == '\r')) profile[--n] = '\0'; }
+	}
+	instrumented = !strcmp(profile, "kernel-a") || getenv("VACCEL_INSTRUMENTED") != NULL || access("/vaccel/instrumented", F_OK) == 0;
+	kcsan_profile = !strcmp(profile, "kernel-b");
+	printf("VACCEL_PROFILE %s\n", profile);
 	mkdir("/proc", 0755); mkdir("/sys", 0755); mkdir("/dev", 0755); mkdir("/tmp", 01777); mkdir("/sys/kernel", 0755); mkdir("/sys/kernel/debug", 0755);
 	if (mount("proc", "/proc", "proc", 0, NULL) ||
 	    mount("sysfs", "/sys", "sysfs", 0, NULL) ||
-	    (instrumented && mount("debugfs", "/sys/kernel/debug", "debugfs", 0, NULL)) ||
+	    ((instrumented || kcsan_profile) && mount("debugfs", "/sys/kernel/debug", "debugfs", 0, NULL)) ||
 	    mount("devtmpfs", "/dev", "devtmpfs", 0, NULL)) {
 		perror("mount");
 		return 1;
+	}
+	if (kcsan_profile) {
+		printf("VACCEL_KCSAN enabled=%d online_cpus=%ld setup_watchpoints=%d data_races=%d report_races=%d\n",
+		       read_value("/sys/kernel/debug/kcsan", "enabled"), sysconf(_SC_NPROCESSORS_ONLN),
+		       read_value("/sys/kernel/debug/kcsan", "setup_watchpoints"),
+		       read_value("/sys/kernel/debug/kcsan", "data_races"),
+		       read_value("/sys/kernel/debug/kcsan", "report_races"));
 	}
 	uname(&uts);
 	printf("VACCEL_GUEST_UNAME %s %s %s\n", uts.sysname, uts.release, uts.machine);
@@ -269,6 +312,7 @@ emit_artifacts:
 		if (debug_locks != 1)
 			failures++;
 	}
+	kcsan_marker("VACCEL_KCSAN_FINAL");
 	printf("VACCEL_FINAL %s failures=%d\n", failures ? "FAIL" : "PASS", failures);
 	sync();
 	reboot(RB_POWER_OFF);

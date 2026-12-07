@@ -48,3 +48,35 @@ third-party skills were not activated.
 - **Independent review:** the current diff and final guest logs were reviewed
   separately; findings led to strict marker parsing, RCU-stall rejection,
   optional ordinary-mode debugfs and generated-binary ignore coverage.
+
+## M5.5 usage evidence
+
+- **Superpowers v7.0.2:** brainstorming and the supplied M5.5 request informed
+  the short design; writing-plans recorded the execution sequence; TDD added
+  explicit profile, trial-count, and KCSAN marker tests, observed failing tests
+  before implementation, then verified the host and shell regressions. The
+  systematic-debugging workflow traced `ksys_read` offsets to shared `f_pos`,
+  and the second report to the kernel timer path. Verification records the
+  actual rejected strict-KCSAN log rather than elevating it to PASS.
+- **Ponytail 5.3.3:** reused `test_concurrent`, its `TRIALS` macro, existing
+  `guest_log.py`, and the existing runtime runner. The only driver correction
+  is `stream_open()` for the positionless completion stream; no new dependency
+  or alternate test framework was added.
+- **Graphify 0.9.92:** queried shared client lifetime, queue/worker ownership,
+  and `test_concurrent`; graph edges were treated as navigation, with the
+  driver and test sources inspected directly before changing the open mode.
+- **Napkin v6.0.0:** updated the runbook with the strict-KCSAN report handling,
+  QEMU warning formats, `stream_open()` semantics, KCSAN debugfs file format,
+  and exact-source/HZ requirement for the temporary missing-`bc` workaround.
+- **OpenAI security-best-practices, pinned commit
+  `49f948faa9258a0c61caceaf225e179651397431`:** checked language/reference
+  coverage. The installed skill contains Python web-framework guidance, not
+  Python CLI, kernel C, Bash, or Actions guidance. It therefore contributed no
+  applicable rule; those boundaries were manually reviewed for argument
+  validation, fixed subprocess argv, exact profile checks, initramfs paths,
+  and diagnostic handling. No C/kernel security coverage is claimed.
+- **Installation status:** Superpowers, Ponytail, Graphify, Napkin, and OpenAI
+  skill files were already installed at the recorded sources/versions above.
+  No install script ran, no dependency was added, and no marketplace plugin
+  registration is claimed. ShellCheck and Actionlint were already available
+  under `/tmp/vaccel-tools`; Sparse and Coccinelle were unavailable.

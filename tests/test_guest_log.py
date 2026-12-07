@@ -38,6 +38,67 @@ class GuestLog(unittest.TestCase):
     def test_complete(self):
         self.check_log(self.valid, True)
 
+    def test_expected_trial_count_is_enforced(self):
+        from scripts.guest_log import validate_log
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'serial.log'
+            source.write_text(complete_log(100))
+            self.assertEqual(validate_log(source, expected_profile='ordinary', expected_trials=100)[1]['concurrency']['trials'], 100)
+            with self.assertRaisesRegex(ValueError, 'trial'):
+                validate_log(source, expected_profile='ordinary', expected_trials=30)
+
+    def test_explicit_profile_is_enforced(self):
+        from scripts.guest_log import validate_log
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'serial.log'
+            source.write_text(self.valid)
+            with self.assertRaisesRegex(ValueError, 'profile'):
+                validate_log(source, expected_profile='kernel-b')
+
+    def test_explicit_kernel_a_profile(self):
+        from scripts.guest_log import validate_log
+        marker = ('VACCEL_INSTRUMENTATION mode=ordinary debugfs=unavailable kasan=unavailable '
+                  'lockdep=unavailable fault_injection=unavailable failslab=unavailable '
+                  'fail_page_alloc=unavailable fail_function=unavailable lockdep_stats=unavailable')
+        kernel_a = ('VACCEL_INSTRUMENTATION mode=instrumented debugfs=mounted kasan=boot-log-required '
+                    'lockdep=active lockdep_debug_locks=1 fault_injection=available failslab=available '
+                    'fail_page_alloc=available fail_function=available lockdep_stats=available')
+        text = self.valid.replace(marker, kernel_a).replace(
+            'VACCEL_FINAL PASS failures=0',
+            'VACCEL_INSTRUMENTATION_FINAL lockdep_debug_locks=1\nVACCEL_FINAL PASS failures=0')
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'serial.log'
+            source.write_text(text)
+            self.assertEqual(validate_log(source, 'kernel-a', 30)[1]['expected_profile'], 'kernel-a')
+
+    def test_kcsan_profile_evidence(self):
+        from scripts.guest_log import validate_log
+        text = complete_log(100).replace('VACCEL_GUEST_UNAME',
+            'VACCEL_PROFILE kernel-b\nVACCEL_KCSAN enabled=1 online_cpus=4 setup_watchpoints=100 '
+            'data_races=0 report_races=0\nVACCEL_GUEST_UNAME', 1).replace(
+            'debugfs=unavailable kasan=unavailable', 'debugfs=mounted kasan=unavailable', 1).replace(
+            'VACCEL_FINAL PASS failures=0',
+            'VACCEL_KCSAN_FINAL enabled=1 data_races=0 report_races=0\nVACCEL_FINAL PASS failures=0')
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'serial.log'
+            source.write_text(text)
+            self.assertEqual(validate_log(source, 'kernel-b', 100)[1]['kcsan']['enabled'], '1')
+            for old, new in (('enabled=1 online_cpus=4', 'enabled=0 online_cpus=4'),
+                             ('online_cpus=4', 'online_cpus=1'),
+                             ('setup_watchpoints=100', 'setup_watchpoints=0'),
+                             ('data_races=0 report_races=0', 'data_races=1 report_races=1'),
+                             ('debugfs=mounted kasan=unavailable', 'debugfs=unavailable kasan=unavailable')):
+                source.write_text(text.replace(old, new, 1))
+                with self.subTest(old=old), self.assertRaises(ValueError):
+                    validate_log(source, 'kernel-b', 100)
+            source.write_text(text.replace('VACCEL_KCSAN_FINAL enabled=1 data_races=0 report_races=0',
+                                            'VACCEL_KCSAN_FINAL enabled=1 data_races=1 report_races=1'))
+            with self.assertRaisesRegex(ValueError, 'race'):
+                validate_log(source, 'kernel-b', 100)
+            source.write_text(text.replace('VACCEL_KCSAN_FINAL enabled=1 data_races=0 report_races=0\n', ''))
+            with self.assertRaisesRegex(ValueError, 'missing KCSAN'):
+                validate_log(source, 'kernel-b', 100)
+
     def test_real_serial_line_endings(self):
         self.check_log(self.valid.replace('\n', '\r\n'), True)
 
@@ -52,6 +113,16 @@ class GuestLog(unittest.TestCase):
         warning = ('qemu-system-x86_64: warning: TCG doesn\'t support requested feature: '
                    'CPUID.01H:ECX.pcid [bit 17]\n')
         self.check_log(warning + self.valid, True)
+
+    def test_current_qemu_tcg_warning_and_kcsan_status_are_informational(self):
+        warning = ("qemu-system-x86_64: warning: TCG doesn't support requested feature: "
+                   'CPUID[eax=01h].ECX.pcid [bit 17]\n'
+                   "qemu-system-x86_64: warning: TCG doesn't support requested feature: "
+                   'CPUID[eax=07h,ecx=00h].EBX.hle [bit 4]\n')
+        status = ('[    2.1] kcsan: enabled early\n'
+                  '[    2.2] kcsan: strict mode configured\n'
+                  '[    3.0] kcsan: selftest: 3/3 tests passed\n')
+        self.check_log(warning + status + self.valid, True)
 
     def test_kernel_a_informational_lines(self):
         text = self.valid.replace('VACCEL_GUEST_UNAME',
