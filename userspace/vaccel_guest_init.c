@@ -13,6 +13,14 @@
 #include <unistd.h>
 
 static int failures;
+static int instrumented;
+
+static int debugfs_file(const char *path)
+{
+	struct stat st;
+
+	return stat(path, &st) == 0 && S_ISREG(st.st_mode);
+}
 
 static void result(const char *name, int passed)
 {
@@ -36,6 +44,22 @@ static int module_load(const char *parameters)
 static int module_unload(void)
 {
 	return syscall(SYS_delete_module, "vaccel", O_NONBLOCK);
+}
+
+static int lockdep_debug_locks(void)
+{
+	char buffer[4096], *state;
+	int fd = open("/proc/lockdep_stats", O_RDONLY);
+	ssize_t length;
+	if (fd < 0)
+		return -1;
+	length = read(fd, buffer, sizeof(buffer) - 1);
+	close(fd);
+	if (length <= 0)
+		return -1;
+	buffer[length] = '\0';
+	state = strstr(buffer, "debug_locks:");
+	return state ? atoi(state + sizeof("debug_locks:") - 1) : -1;
 }
 
 static int run(const char *program, char *const argv[], const char *output)
@@ -74,6 +98,37 @@ static pid_t start_benchmark(const char *output, const char *depth)
 	return child;
 }
 
+static void run_fault_scenario(const char *scenario)
+{
+	char *const argv[] = { "/vaccel/test_fault_injection", (char *)scenario, NULL };
+	int failures = 0, debug_locks;
+	if (module_load("worker_delay_ms=100")) {
+		printf("VACCEL_FAULT_STEP module_load=FAIL\n");
+		failures++;
+	} else {
+		printf("VACCEL_FAULT_STEP module_load=PASS\n");
+		if (run(argv[0], argv, NULL)) {
+			printf("VACCEL_FAULT_STEP scenario=FAIL\n");
+			failures++;
+		} else {
+			printf("VACCEL_FAULT_STEP scenario=PASS\n");
+		}
+		if (module_unload() || module_load("") || module_unload()) {
+			printf("VACCEL_FAULT_STEP lifecycle=FAIL\n");
+			failures++;
+		} else {
+			printf("VACCEL_FAULT_STEP lifecycle=PASS\n");
+		}
+	}
+	debug_locks = lockdep_debug_locks();
+	printf("VACCEL_INSTRUMENTATION_FINAL lockdep_debug_locks=%d\n", debug_locks);
+	if (instrumented && debug_locks != 1)
+		failures++;
+	printf("VACCEL_FAULT_FINAL %s failures=%d\n", failures ? "FAIL" : "PASS", failures);
+	sync();
+	reboot(RB_POWER_OFF);
+}
+
 static int emit_file(const char *path)
 {
 	char buffer[16384];
@@ -109,15 +164,52 @@ int main(void)
 	pid_t first, second;
 
 	setvbuf(stdout, NULL, _IONBF, 0);
-	mkdir("/proc", 0755); mkdir("/sys", 0755); mkdir("/dev", 0755); mkdir("/tmp", 01777);
+	instrumented = getenv("VACCEL_INSTRUMENTED") != NULL || access("/vaccel/instrumented", F_OK) == 0;
+	mkdir("/proc", 0755); mkdir("/sys", 0755); mkdir("/dev", 0755); mkdir("/tmp", 01777); mkdir("/sys/kernel", 0755); mkdir("/sys/kernel/debug", 0755);
 	if (mount("proc", "/proc", "proc", 0, NULL) ||
 	    mount("sysfs", "/sys", "sysfs", 0, NULL) ||
+	    (instrumented && mount("debugfs", "/sys/kernel/debug", "debugfs", 0, NULL)) ||
 	    mount("devtmpfs", "/dev", "devtmpfs", 0, NULL)) {
 		perror("mount");
 		return 1;
 	}
 	uname(&uts);
 	printf("VACCEL_GUEST_UNAME %s %s %s\n", uts.sysname, uts.release, uts.machine);
+	{
+		int mounted = 0, fd, debug_locks = lockdep_debug_locks();
+		char mounts[4096];
+
+		fd = open("/proc/mounts", O_RDONLY);
+		if (fd >= 0) {
+			ssize_t n = read(fd, mounts, sizeof(mounts) - 1);
+			close(fd);
+			if (n > 0) {
+				mounts[n] = '\0';
+				mounted = strstr(mounts, " /sys/kernel/debug debugfs ") != NULL;
+			}
+		}
+		printf("VACCEL_INSTRUMENTATION mode=%s debugfs=%s kasan=%s lockdep=%s "
+		       "lockdep_debug_locks=%d fault_injection=%s failslab=%s fail_page_alloc=%s fail_function=%s "
+		       "lockdep_stats=%s\n",
+		       instrumented ? "instrumented" : "ordinary",
+		       mounted ? "mounted" : "unavailable",
+		       instrumented ? "boot-log-required" : "unavailable",
+		       access("/proc/lockdep", F_OK) == 0 && debug_locks == 1 ? "active" : "unavailable",
+		       debug_locks,
+		       debugfs_file("/sys/kernel/debug/failslab/probability") && debugfs_file("/sys/kernel/debug/fail_page_alloc/probability") ? "available" : "unavailable",
+		       debugfs_file("/sys/kernel/debug/failslab/probability") ? "available" : "unavailable",
+		       debugfs_file("/sys/kernel/debug/fail_page_alloc/probability") ? "available" : "unavailable",
+		       debugfs_file("/sys/kernel/debug/fail_function/injectable") ? "available" : "unavailable",
+		       access("/proc/lockdep_stats", F_OK) == 0 ? "available" : "unavailable");
+	}
+	if (access("/vaccel/fault-client", F_OK) == 0) {
+		run_fault_scenario("client");
+		return 0;
+	}
+	if (access("/vaccel/fault-command", F_OK) == 0) {
+		run_fault_scenario("command");
+		return 0;
+	}
 
 	result("module_load", module_load("") == 0);
 	result("device_node", access("/dev/vaccel", R_OK | W_OK) == 0);
@@ -171,6 +263,12 @@ emit_artifacts:
 		failures++;
 	if (emit_file("/tmp/multiclient-2.csv"))
 		failures++;
+	if (instrumented) {
+		int debug_locks = lockdep_debug_locks();
+		printf("VACCEL_INSTRUMENTATION_FINAL lockdep_debug_locks=%d\n", debug_locks);
+		if (debug_locks != 1)
+			failures++;
+	}
 	printf("VACCEL_FINAL %s failures=%d\n", failures ? "FAIL" : "PASS", failures);
 	sync();
 	reboot(RB_POWER_OFF);

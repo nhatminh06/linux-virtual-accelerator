@@ -25,7 +25,7 @@
   },
   {
     "name": "graphify",
-    "source": "https://github.com/safishamsi/graphify",
+    "source": "https://github.com/Graphify-Labs/graphify",
     "commit": "installed CLI 0.9.92; local skill hash recorded",
     "version": "0.9.92",
     "installed_skill": "/home/pnmynh/.codex/skills/graphify/SKILL.md",

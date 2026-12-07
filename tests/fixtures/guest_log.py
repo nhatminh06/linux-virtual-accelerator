@@ -3,7 +3,11 @@
 
 def complete_log():
     lines = ['SYNTHETIC HARNESS FIXTURE - NOT RUNTIME EVIDENCE',
-             'VACCEL_GUEST_UNAME Linux synthetic-test x86_64']
+             '[    0.379] kasan: KernelAddressSanitizer initialized',
+             'VACCEL_GUEST_UNAME Linux synthetic-test x86_64',
+             'VACCEL_INSTRUMENTATION mode=ordinary debugfs=unavailable kasan=unavailable '
+             'lockdep=unavailable fault_injection=unavailable failslab=unavailable '
+             'fail_page_alloc=unavailable fail_function=unavailable lockdep_stats=unavailable']
     names = ['module_load', 'device_node', 'test_basic', 'test_async',
              'test_concurrent', 'test_invalid', 'test_compat32', 'test_copy_fault', 'module_unload',
              'delayed_module_load', 'test_saturation', 'delayed_module_unload',
