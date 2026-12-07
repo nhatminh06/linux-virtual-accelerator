@@ -52,6 +52,8 @@ class GuestLog(unittest.TestCase):
             'duplicate test': self.valid.replace('VACCEL_RESULT test_basic PASS\n', 'VACCEL_RESULT test_basic PASS\n' * 2),
             'missing test': self.valid.replace('VACCEL_RESULT test_basic PASS\n', ''),
             'missing new copy-fault test': self.valid.replace('VACCEL_RESULT test_copy_fault PASS\n', ''),
+            'missing concurrency metrics': self.valid.replace('test_concurrent: PASS trials=30', 'test_concurrent: FAIL trials=30'),
+            'inconsistent concurrency count': self.valid.replace('shared_accepted=1920', 'shared_accepted=1919'),
             'truncated': self.valid[:self.valid.index(END)],
             'missing final': self.valid.replace('VACCEL_FINAL PASS failures=0\n', ''),
             'missing shutdown': self.valid.replace('[1.0] reboot: Power down\n', ''),

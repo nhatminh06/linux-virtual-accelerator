@@ -10,7 +10,20 @@ def complete_log():
              'load_unload_20', 'benchmark_module_load']
     names += ['benchmark'] * 12
     names += ['benchmark_multiclient_1', 'benchmark_multiclient_2', 'benchmark_module_unload']
-    lines += [f'VACCEL_RESULT {name} PASS' for name in names]
+    metrics = {
+        'test_concurrent': 'test_concurrent: PASS trials=30 submitters=4 readers=4 clients=2 '
+                           'requests_per_trial=64 queue_capacity=64 '
+                           'shared_accepted=1920 shared_completed=1920 independent_accepted=30 '
+                           'independent_completed=30 recovery_accepted=30 recovery_completed=30 '
+                           'dup_lifetime_accepted=1 dup_lifetime_completed=1 rejected=0 '
+                           'duplicates=0 missing=0 unexpected=0 seeds=0x5eed0000-0x5eed001d',
+        'test_copy_fault': 'test_copy_fault: PASS failed_copy_retained=1 retry_exactly_once=1 subsequent=1',
+        'test_saturation': 'test_saturation: PASS accepted=65 rejected=1 recovered=1 pending_close=64',
+    }
+    for name in names:
+        if name in metrics:
+            lines.append(metrics[name])
+        lines.append(f'VACCEL_RESULT {name} PASS')
     paths = [f'/tmp/depth{depth}-trial{trial}.csv'
              for trial in (1, 2, 3) for depth in (1, 8, 32, 64)]
     paths += ['/tmp/multiclient-1.csv', '/tmp/multiclient-2.csv']

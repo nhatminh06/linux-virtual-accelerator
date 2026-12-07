@@ -188,13 +188,15 @@ int main(void)
 	for (trial = 0; trial < TRIALS; trial++)
 		rejected_total += run_trial(0x5eed0000U + (unsigned int)trial);
 	shared_dup_lifetime();
-	printf("test_concurrent: PASS trials=%d submitters=%d readers=%d "
+	printf("test_concurrent: PASS trials=%d submitters=%d readers=%d clients=2 "
+	       "requests_per_trial=%d queue_capacity=%u "
 	       "shared_accepted=%d shared_completed=%d "
 	       "independent_accepted=%d independent_completed=%d "
 	       "recovery_accepted=%d recovery_completed=%d "
 	       "dup_lifetime_accepted=1 dup_lifetime_completed=1 rejected=%u "
 	       "duplicates=0 missing=0 unexpected=0 seeds=0x%08x-0x%08x\n",
-	       TRIALS, THREADS, THREADS, TRIALS * REQUESTS, TRIALS * REQUESTS,
+	       TRIALS, THREADS, THREADS, REQUESTS, VACCEL_QUEUE_CAPACITY,
+	       TRIALS * REQUESTS, TRIALS * REQUESTS,
 	       TRIALS, TRIALS, TRIALS, TRIALS, rejected_total, 0x5eed0000U,
 	       0x5eed0000U + TRIALS - 1);
 	return 0;

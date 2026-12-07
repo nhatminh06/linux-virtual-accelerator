@@ -117,9 +117,20 @@ def main():
         kdir = Path(env['KDIR']).resolve()
         kernel = Path(env['KERNEL_IMAGE']).resolve()
         release = (kdir / 'include/config/kernel.release').read_text().strip()
+        kernel_config = (kdir / '.config').read_text()
         evidence['kernel'] = {'release': release, 'image': identity(kernel), 'build_tree': str(kdir),
                               'config': identity(kdir / '.config'),
                               'module_symvers': identity(kdir / 'Module.symvers')}
+        facilities = {name: f'CONFIG_{name}=y' in kernel_config for name in
+                      ('FAULT_INJECTION', 'FAILSLAB', 'FAIL_PAGE_ALLOC',
+                       'FUNCTION_ERROR_INJECTION')}
+        evidence['fault_injection'] = {
+            'gate': 'M4_3_BLOCKED' if not facilities['FAULT_INJECTION'] else 'M4_3_NOT_RUN',
+            'performed': False,
+            'facilities': facilities,
+            'targets': ['open:kzalloc(client)', 'submit:kmalloc(command)',
+                        'completion:embedded ring (no allocation)', 'init:kthread_run'],
+            'triggered': [], 'observed_errors': [], 'recovery_verified': False}
         evidence['toolchain'] = {
             'native': capture([env.get('GUEST_CC', 'cc'), '--version']),
             'compat': capture([env['COMPAT_CC'], '--version']),
@@ -163,6 +174,10 @@ def main():
         evidence['serial_log'] = identity(args.output / 'serial.log')
         command([sys.executable, str(ROOT / 'scripts/extract-guest-results.py'),
                  str(args.output / 'serial.log'), str(args.output / 'artifacts')], 'extraction.log', 30)
+        artifacts = sorted((args.output / 'artifacts').glob('*.csv'))
+        if len(artifacts) != 14:
+            raise ValueError(f'expected 14 extracted artifacts, found {len(artifacts)}')
+        evidence['artifacts'] = {path.name: identity(path) for path in artifacts}
         if evidence['git_status']:
             raise ValueError('dirty worktree: runtime ran, but cannot qualify an exact candidate commit')
         evidence['gate'] = 'M4_4_HOSTED_PASS' if args.origin == 'hosted' else 'M4_4_LOCAL_PASS'

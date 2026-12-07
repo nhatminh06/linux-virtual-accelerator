@@ -21,6 +21,60 @@ EXPECTED_ARTIFACTS = {
 HEADER = ['mode', 'iteration', 'request_id', 'start_ns', 'end_ns', 'latency_ns']
 
 
+def metric_fields(line, prefix, expected):
+    start = f'{prefix}: PASS '
+    if not line.startswith(start):
+        raise ValueError(f'malformed {prefix} metrics')
+    fields = {}
+    for item in line.removeprefix(start).split():
+        key, separator, value = item.partition('=')
+        if not separator or key in fields:
+            raise ValueError(f'malformed {prefix} metrics')
+        fields[key] = value
+    if set(fields) != set(expected):
+        raise ValueError(f'incomplete {prefix} metrics')
+    return fields
+
+
+def parse_concurrency(line):
+    keys = ('trials', 'submitters', 'readers', 'clients', 'requests_per_trial',
+            'queue_capacity', 'shared_accepted', 'shared_completed',
+            'independent_accepted', 'independent_completed', 'recovery_accepted',
+            'recovery_completed', 'dup_lifetime_accepted', 'dup_lifetime_completed',
+            'rejected', 'duplicates', 'missing', 'unexpected', 'seeds')
+    fields = metric_fields(line, 'test_concurrent', keys)
+    result = {key: int(fields[key]) for key in keys if key != 'seeds'}
+    start, separator, end = fields['seeds'].partition('-')
+    if not separator or not re.fullmatch(r'0x[0-9a-fA-F]+', start) or \
+       not re.fullmatch(r'0x[0-9a-fA-F]+', end):
+        raise ValueError('malformed concurrency seed range')
+    result['seeds'] = {'first': start, 'last': end}
+    trials = result['trials']
+    if (trials < 30 or result['submitters'] < 2 or result['readers'] < 2 or
+        result['clients'] < 2 or result['requests_per_trial'] <= 0 or
+        result['requests_per_trial'] > result['queue_capacity'] or
+        result['shared_accepted'] != trials * result['requests_per_trial'] or
+        result['shared_completed'] != result['shared_accepted'] or
+        result['independent_accepted'] != trials or
+        result['independent_completed'] != result['independent_accepted'] or
+        result['recovery_accepted'] != trials or
+        result['recovery_completed'] != result['recovery_accepted'] or
+        result['dup_lifetime_accepted'] != 1 or
+        result['dup_lifetime_completed'] != 1 or result['rejected'] < 0 or
+        result['duplicates'] or result['missing'] or result['unexpected'] or
+        int(end, 16) != int(start, 16) + trials - 1):
+        raise ValueError('inconsistent concurrency accounting')
+    return result
+
+
+def parse_fixed_metrics(line, prefix, expected):
+    fields = metric_fields(line, prefix, expected)
+    result = {key: int(value) for key, value in fields.items()}
+    if result != expected:
+        raise ValueError(f'inconsistent {prefix} metrics')
+    return result
+
+
 def validate_csv(content):
     rows = csv.reader(io.StringIO(content), strict=True)
     if next(rows, None) != HEADER:
@@ -59,6 +113,7 @@ def validate_log(path):
     final = False
     shutdown = False
     guest = None
+    concurrency = copy_fault = saturation = None
     for line in text.splitlines():
         if line.startswith('VACCEL_ARTIFACT_BEGIN '):
             name = line.removeprefix('VACCEL_ARTIFACT_BEGIN ')
@@ -74,6 +129,20 @@ def validate_log(path):
             current = None
         elif current:
             content.append(line)
+        elif line.startswith('test_concurrent:'):
+            if final or concurrency is not None:
+                raise ValueError('duplicate or late concurrency metrics')
+            concurrency = parse_concurrency(line)
+        elif line.startswith('test_copy_fault:'):
+            if final or copy_fault is not None:
+                raise ValueError('duplicate or late copy-fault metrics')
+            copy_fault = parse_fixed_metrics(line, 'test_copy_fault', {
+                'failed_copy_retained': 1, 'retry_exactly_once': 1, 'subsequent': 1})
+        elif line.startswith('test_saturation:'):
+            if final or saturation is not None:
+                raise ValueError('duplicate or late saturation metrics')
+            saturation = parse_fixed_metrics(line, 'test_saturation', {
+                'accepted': 65, 'rejected': 1, 'recovered': 1, 'pending_close': 64})
         elif line.startswith('VACCEL_RESULT '):
             parts = line.split()
             if final or len(parts) != 3 or parts[2] != 'PASS':
@@ -82,7 +151,8 @@ def validate_log(path):
         elif line.startswith('VACCEL_FINAL '):
             if final or line != 'VACCEL_FINAL PASS failures=0':
                 raise ValueError('failed or duplicate final result')
-            if results != EXPECTED_RESULTS or set(artifacts) != EXPECTED_ARTIFACTS:
+            if (results != EXPECTED_RESULTS or set(artifacts) != EXPECTED_ARTIFACTS or
+                concurrency is None or copy_fault is None or saturation is None):
                 raise ValueError('incomplete tests or artifacts before final result')
             final = True
         elif line.startswith('VACCEL_GUEST_UNAME '):
@@ -98,6 +168,9 @@ def validate_log(path):
     if current or not final or not shutdown or guest is None:
         raise ValueError('truncated guest execution or missing guest identity')
     return artifacts, {'expected_results': 29, 'observed_results': sum(results.values()),
+                       'passed_results': dict(results), 'concurrency': concurrency,
+                       'copy_fault': copy_fault, 'saturation': saturation,
+                       'kernel_diagnostics': [],
                        'expected_artifacts': 14, 'observed_artifacts': len(artifacts),
                        'guest_kernel_release': guest[0], 'guest_architecture': guest[1],
                        'synthetic': 'SYNTHETIC HARNESS FIXTURE' in text}
