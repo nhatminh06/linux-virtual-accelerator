@@ -28,7 +28,9 @@ third-party skills were not activated.
   a missing stack-filter Kconfig option and the later non-injection to
   `failslab/ignore-gfp-wait=Y`. TDD produced observed failing tests for the
   KASAN evidence protocol, RCU stall detection, contradictory fault markers,
-  duplicate fields and malformed markers before the validator fixes.
+  duplicate fields and malformed markers before the validator fixes. The exact-head
+  hosted run exposed QEMU TCG host warnings sharing the serial stream; an exact
+  line-format regression now accepts those warnings while rejecting kernel WARNINGs.
 - **Ponytail:** the driver and UAPI remain unchanged. Work stayed in the guest
   harness, protocol validators and tests; existing QEMU/kernel artifacts were
   reused except for the one config option required to prove call-stack targets.

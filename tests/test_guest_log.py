@@ -48,6 +48,11 @@ class GuestLog(unittest.TestCase):
         legacy = 'VACCEL_INSTRUMENTATION kasan=unavailable lockdep=active fault_injection=available failslab=available'
         self.check_log(self.valid.replace(current, legacy), True)
 
+    def test_known_qemu_tcg_feature_warning(self):
+        warning = ('qemu-system-x86_64: warning: TCG doesn\'t support requested feature: '
+                   'CPUID.01H:ECX.pcid [bit 17]\n')
+        self.check_log(warning + self.valid, True)
+
     def test_kernel_a_informational_lines(self):
         text = self.valid.replace('VACCEL_GUEST_UNAME',
             '[    0.379] kasan: KernelAddressSanitizer initialized\n'

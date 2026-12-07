@@ -34,12 +34,17 @@ DIAGNOSTICS = re.compile(
     r'lock debugging disabled due to|BUG: MAX_LOCKDEP|BUG: MAX_STACK_TRACE_ENTRIES|'
     r'BUG: MAX_LOCKDEP_CHAIN_HLOCKS|BUG: sleeping function called from invalid context',
     re.IGNORECASE)
+QEMU_TCG_FEATURE_WARNING = re.compile(
+    r"qemu-system-x86_64: warning: TCG doesn't support requested feature: "
+    r'CPUID\.[0-9A-F]+H:[A-Z]+\.[a-z0-9_-]+ \[bit [0-9]+\]'
+)
 
 
 def diagnostic_findings(text):
     return [{'line': number, 'text': line.strip()} for number, line in enumerate(
         text.splitlines(), 1) if DIAGNOSTICS.search(line) and
-        'kasan: KernelAddressSanitizer initialized' not in line]
+        'kasan: KernelAddressSanitizer initialized' not in line and
+        not QEMU_TCG_FEATURE_WARNING.fullmatch(line.strip())]
 
 
 def protocol_fields(line, prefix):

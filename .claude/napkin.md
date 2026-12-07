@@ -31,3 +31,5 @@ Keep high-value repeatable guidance, dated with explicit actions; at most ten it
    Do instead: run QEMU TCG; never load vaccel into the host. Keep the existing ABI and queue ownership intact during qualification unless a failing test proves a defect.
 2. **[2026-12-06] GFP_KERNEL failslab needs wait-allocation injection enabled.**
    Do instead: set `ignore-gfp-wait=N` only in the disposable guest, then restore it immediately after the bounded injection.
+3. **[2026-12-06] QEMU TCG warnings can precede guest serial output.**
+   Do instead: exempt only the exact known CPUID feature-warning format; keep kernel WARNING detection enabled.
