@@ -100,7 +100,7 @@ int main(void)
 {
 	static const char *tests[] = {
 		"test_basic", "test_async", "test_concurrent", "test_invalid",
-		"test_compat32",
+		"test_compat32", "test_copy_fault",
 	};
 	static const char *depths[] = { "1", "8", "32", "64" };
 	struct utsname uts;

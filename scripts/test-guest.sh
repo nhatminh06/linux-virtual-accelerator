@@ -12,7 +12,7 @@ cleanup() { rmmod vaccel 2>/dev/null || true; }
 trap cleanup EXIT
 insmod "${module}"
 [ -c /dev/vaccel ]
-for test in test_basic test_async test_concurrent test_invalid; do
+for test in test_basic test_async test_concurrent test_invalid test_copy_fault; do
 	"${dir}/${test}"
 done
 cleanup

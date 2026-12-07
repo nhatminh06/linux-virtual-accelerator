@@ -14,6 +14,7 @@ tests/test_basic
 tests/test_async
 tests/test_concurrent
 tests/test_invalid
+tests/test_copy_fault
 tests/test_saturation
 tests/test_compat32
 *.o

@@ -2,7 +2,7 @@ CC ?= cc
 CPPFLAGS += -I../include
 CFLAGS ?= -O2 -g
 CFLAGS += -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE
-TESTS := test_basic test_async test_concurrent test_invalid test_saturation
+TESTS := test_basic test_async test_concurrent test_invalid test_copy_fault test_saturation
 COMPAT_TEST := test_compat32
 CC32 ?= gcc
 

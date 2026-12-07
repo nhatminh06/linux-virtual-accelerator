@@ -17,9 +17,14 @@ Keep high-value repeatable guidance, dated with explicit actions; at most ten it
 3. **[2026-12-06] Upstream skill paths change.**
    Do instead: inspect the pinned checkout's README and manifest rather than assume old Codex install paths still exist.
 
-3. **[2026-12-06] Inherited QEMU overrides can misidentify evidence.**
+4. **[2026-12-06] Inherited QEMU overrides can misidentify evidence.**
    Do instead: bind qualification to the newly built image and initramfs explicitly; hash the exact booted files and reject stale overrides.
+
+5. **[2026-12-06] Root `.git` can be mounted read-only.**
+   Do instead: use a writable isolated clone in `/tmp` for branch work; never force writes into protected Git metadata.
+6. **[2026-12-06] Shared pollers can race on the last completion.**
+   Do instead: after a bounded poll timeout, recheck the shared completion count before declaring a stall.
 
 ## Domain guardrails
 1. **[2026-12-06] Experimental modules belong in guests.**
-   Do instead: run QEMU TCG; never load vaccel into the host. Keep the existing ABI and queue ownership intact during M1–M3.
+   Do instead: run QEMU TCG; never load vaccel into the host. Keep the existing ABI and queue ownership intact during qualification unless a failing test proves a defect.

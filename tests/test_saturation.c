@@ -36,6 +36,6 @@ int main(void)
 		CHECK(ioctl(closing_fd, VACCEL_IOC_SUBMIT, &requests[i]) == 0);
 	}
 	close(closing_fd);
-	puts("test_saturation: PASS");
+	puts("test_saturation: PASS accepted=65 rejected=1 recovered=1 pending_close=64");
 	return 0;
 }
