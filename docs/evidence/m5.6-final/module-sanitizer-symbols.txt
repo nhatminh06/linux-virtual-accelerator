@@ -1,0 +1,12 @@
+                 U __asan_register_globals
+                 U __asan_report_load1_noabort
+                 U __asan_report_load4_noabort
+                 U __asan_report_load8_noabort
+                 U __asan_report_load_n_noabort
+                 U __asan_report_store1_noabort
+                 U __asan_report_store4_noabort
+                 U __asan_report_store8_noabort
+                 U __asan_report_store_n_noabort
+                 U __asan_unregister_globals
+                 U __ubsan_handle_load_invalid_value
+                 U __ubsan_handle_out_of_bounds

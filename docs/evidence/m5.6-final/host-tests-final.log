@@ -1,0 +1,39 @@
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+test_client_scenario (test_fault_log.FaultLog.test_client_scenario) ... ok
+test_command_scenario (test_fault_log.FaultLog.test_command_scenario) ... ok
+test_rejects_contradictory_unknown_and_late_markers (test_fault_log.FaultLog.test_rejects_contradictory_unknown_and_late_markers) ... ok
+test_rejects_duplicate_fields_and_malformed_known_markers (test_fault_log.FaultLog.test_rejects_duplicate_fields_and_malformed_known_markers) ... ok
+test_rejects_kernel_diagnostic (test_fault_log.FaultLog.test_rejects_kernel_diagnostic) ... ok
+test_rejects_wrong_errno_and_unattributed_fault (test_fault_log.FaultLog.test_rejects_wrong_errno_and_unattributed_fault) ... ok
+test_complete (test_guest_log.GuestLog.test_complete) ... ok
+test_current_qemu_tcg_warning_and_kcsan_status_are_informational (test_guest_log.GuestLog.test_current_qemu_tcg_warning_and_kcsan_status_are_informational) ... ok
+test_expected_trial_count_is_enforced (test_guest_log.GuestLog.test_expected_trial_count_is_enforced) ... ok
+test_explicit_kernel_a_profile (test_guest_log.GuestLog.test_explicit_kernel_a_profile) ... ok
+test_explicit_profile_is_enforced (test_guest_log.GuestLog.test_explicit_profile_is_enforced) ... ok
+test_instrumented_marker_requires_active_evidence (test_guest_log.GuestLog.test_instrumented_marker_requires_active_evidence) ... ok
+test_kcsan_profile_evidence (test_guest_log.GuestLog.test_kcsan_profile_evidence) ... ok
+test_kernel_a_informational_lines (test_guest_log.GuestLog.test_kernel_a_informational_lines) ... ok
+test_known_qemu_tcg_feature_warning (test_guest_log.GuestLog.test_known_qemu_tcg_feature_warning) ... ok
+test_legacy_ordinary_instrumentation_marker (test_guest_log.GuestLog.test_legacy_ordinary_instrumentation_marker) ... ok
+test_malformed_runs (test_guest_log.GuestLog.test_malformed_runs) ... ok
+test_real_serial_line_endings (test_guest_log.GuestLog.test_real_serial_line_endings) ... ok
+test_all_succeed (test_make_failures.MakeFailures.test_all_succeed) ... ok
+test_available_device_failure_is_not_blocked (test_make_failures.MakeFailures.test_available_device_failure_is_not_blocked) ... ok
+test_each_failure_stops_and_preserves_recipe_status (test_make_failures.MakeFailures.test_each_failure_stops_and_preserves_recipe_status) ... ok
+test_nested_success (test_make_failures.MakeFailures.test_nested_success) ... ok
+test_unavailable_device_does_not_run_tests (test_make_failures.MakeFailures.test_unavailable_device_does_not_run_tests) ... ok
+test_boot_timeout (test_runtime_validation.RuntimeControl.test_boot_timeout) ... ok
+test_complete_evidence_uses_new_guest_despite_inherited_override (test_runtime_validation.RuntimeControl.test_complete_evidence_uses_new_guest_despite_inherited_override) ... ok
+test_execution_timeout (test_runtime_validation.RuntimeControl.test_execution_timeout) ... ok
+test_external_failure (test_runtime_validation.RuntimeControl.test_external_failure) ... ok
+test_kernel_b_guest_requires_hundred_trials (test_runtime_validation.RuntimeControl.test_kernel_b_guest_requires_hundred_trials) ... ok
+test_module_kcsan_instrumentation_symbols (test_runtime_validation.RuntimeControl.test_module_kcsan_instrumentation_symbols) ... ok
+test_release_mismatch_and_synthetic_rejected (test_runtime_validation.RuntimeControl.test_release_mismatch_and_synthetic_rejected) ... ok
+test_successful_process_is_not_itself_qualification (test_runtime_validation.RuntimeControl.test_successful_process_is_not_itself_qualification) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 26.940s
+
+OK
+bash tests/test_validate_guest_log.sh
+guest log validator tests: PASS

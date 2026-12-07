@@ -42,3 +42,5 @@ Keep high-value repeatable guidance, dated with explicit actions; at most ten it
    Do instead: parse `/sys/kernel/debug/kcsan` as key/value text and capture it before/after workload; don't treat it as a directory.
 5. **[2026-12-06] QEMU TCG warnings can precede guest serial output.**
    Do instead: exempt only the exact recognized CPUID feature-warning lines; keep kernel WARNING detection enabled.
+6. **[2026-12-07] Fault validators must accept every required guest identity marker.**
+   Do instead: keep a real-profile marker in fixtures and reject missing, duplicate, or unsupported profiles.

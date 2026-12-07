@@ -80,3 +80,32 @@ third-party skills were not activated.
   `/tmp/vaccel-tools`; Sparse v0.6.5-rc1 checked the changed driver translation
   unit. Coccinelle's `spatch` executable was unavailable; its source checkout
   was present, and network access prevented installing a reviewed binary.
+
+## Final M5 qualification usage
+
+- **Superpowers v7.0.2:** systematic debugging traced the two failed failslab
+  validations to the always-emitted `VACCEL_PROFILE` marker. Test-driven
+  development added a profile fixture and reject cases first, observed the
+  expected failures, then made the validator accept only the supported
+  `ordinary` and `kernel-a` profiles. Verification reran the full host suite
+  and strict QEMU validation; the preserved raw runs were validated without
+  rerunning the workloads.
+- **Ponytail 5.3.3:** reused the matching Kernel A Kbuild tree/image and existing
+  runtime/fault harness. No driver, ABI, or new abstraction was added. The
+  M5.6 workflow is separately manual/scheduled, so its long instrumented job
+  does not gate ordinary pull requests.
+- **Graphify 0.9.92:** queried the existing graph for the build-guest to
+  guest-init to QEMU to validator path and fault tests. It confirmed the
+  existing harness path; source and runtime logs were used as evidence.
+- **Napkin v6.0.0:** recorded the fault-validator profile-marker mismatch as a
+  regression lesson with a fixture rule.
+- **OpenAI security-best-practices, pinned commit
+  `49f948faa9258a0c61caceaf225e179651397431`:** its Python web-framework
+  references do not cover kernel C, Bash, or GitHub Actions. I made no skill
+  coverage claim for those areas. Manual workflow review checked read-only
+  repository permissions, pinned action commits and kernel source/config
+  hashes, bounded jobs, no secrets, strict validators, and failure artifact
+  upload.
+- **Installation:** all compatible skills were already installed at the
+  versions above; none were downloaded or reinstalled. No project dependency
+  changed.

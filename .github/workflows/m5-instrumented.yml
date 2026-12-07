@@ -1,0 +1,173 @@
+name: m5-instrumented
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m5-instrumented-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  kernel-a:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install kernel and guest build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential cpio curl dwarves flex \
+            gcc-multilib libelf-dev libssl-dev qemu-system-x86 rsync xz-utils
+
+      - name: Fetch pinned Linux source and prepare the matching Kbuild tree
+        id: inputs
+        env:
+          SOURCE_SHA256: 0fe376b7db3cac4456b38291bee4faa7091cb8befaa6f9870314f5d1282f9e3e
+          CONFIG_SHA256: 99ed32b08b3d09403b6b124c18a5ce2b50f9fbcde4bc5f5929ddd53c90f934cb
+          IMAGE_SHA256: ba1f9eb99738d706ff4f462113643c73587cb4c02151cf048ee40871bbd1dda4
+          SYMVERS_SHA256: 178f1db5727a6bcc9df4fc945b2d857d3d6efecde2855d87d1452bb84af66229
+        run: |
+          set -euo pipefail
+          mkdir -p build/m5.6/kernel/source build/m5.6/kernel/output
+          curl --fail --location --retry 3 --connect-timeout 30 \
+            https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.92.tar.xz \
+            -o build/m5.6/kernel/linux-6.12.92.tar.xz
+          echo "$SOURCE_SHA256  build/m5.6/kernel/linux-6.12.92.tar.xz" | sha256sum --check
+          echo "$SOURCE_SHA256" > build/m5.6/kernel/source.sha256
+          echo "$CONFIG_SHA256  docs/evidence/m5.6-final/kernel-a.config" | sha256sum --check
+          echo "$IMAGE_SHA256  .github/kernels/kernel-a-6.12.92.bzImage" | sha256sum --check
+          echo "$SYMVERS_SHA256  .github/kernels/kernel-a-6.12.92.Module.symvers" | sha256sum --check
+          tar -xJf build/m5.6/kernel/linux-6.12.92.tar.xz \
+            --strip-components=1 -C build/m5.6/kernel/source
+          cp docs/evidence/m5.6-final/kernel-a.config build/m5.6/kernel/output/.config
+          cp .github/kernels/kernel-a-6.12.92.Module.symvers \
+            build/m5.6/kernel/output/Module.symvers
+          make -C build/m5.6/kernel/source O="$GITHUB_WORKSPACE/build/m5.6/kernel/output" \
+            ARCH=x86_64 olddefconfig
+          for setting in CONFIG_KASAN=y CONFIG_UBSAN=y CONFIG_PROVE_LOCKING=y \
+            CONFIG_LOCKDEP=y CONFIG_SMP=y CONFIG_IA32_EMULATION=y CONFIG_COMPAT=y \
+            CONFIG_SERIAL_8250_CONSOLE=y CONFIG_FAULT_INJECTION=y CONFIG_FAILSLAB=y; do
+            grep -Fx "$setting" build/m5.6/kernel/output/.config
+          done
+          timeout --signal=TERM --kill-after=5s 600s \
+            make -C build/m5.6/kernel/source O="$GITHUB_WORKSPACE/build/m5.6/kernel/output" \
+              ARCH=x86_64 modules_prepare > build/m5.6/kernel/prepare.log 2>&1
+          release="$(make -s -C build/m5.6/kernel/source \
+            O="$GITHUB_WORKSPACE/build/m5.6/kernel/output" ARCH=x86_64 kernelrelease)"
+          test "$release" = 6.12.92
+          echo "$SYMVERS_SHA256  build/m5.6/kernel/output/Module.symvers" | sha256sum --check
+          {
+            printf 'source_sha256=%s\n' "$SOURCE_SHA256"
+            printf 'config_sha256=%s\n' "$CONFIG_SHA256"
+            printf 'image_sha256=%s\n' "$IMAGE_SHA256"
+            printf 'module_symvers_sha256=%s\n' "$SYMVERS_SHA256"
+            printf 'kernel_release=%s\n' "$release"
+          } > build/m5.6/kernel/inputs.txt
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "KDIR=$GITHUB_WORKSPACE/build/m5.6/kernel/output" >> "$GITHUB_ENV"
+          echo "KERNEL_IMAGE=$GITHUB_WORKSPACE/.github/kernels/kernel-a-6.12.92.bzImage" >> "$GITHUB_ENV"
+
+      - name: Run strict 30-trial KASAN, lockdep, and UBSAN qualification
+        id: clean
+        continue-on-error: true
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+          GUEST_CC: gcc
+          COMPAT_CC: gcc
+          VACCEL_INSTRUMENTED: '1'
+          QEMU_MEMORY: 2G
+          QEMU_SMP: '2'
+          QEMU_CPU: Haswell
+        run: |
+          python3 scripts/runtime-validation.py --origin hosted --profile kernel-a \
+            --concurrency-trials 30 --build-timeout 600 --boot-timeout 180 \
+            --execution-timeout 300 --output build/m5.6/kernel-a-clean
+
+      - name: Run client allocation-failure regression
+        id: fault-client
+        if: always() && steps.inputs.outcome == 'success'
+        continue-on-error: true
+        env:
+          GUEST_CC: gcc
+          COMPAT_CC: gcc
+          VACCEL_INSTRUMENTED: '1'
+          VACCEL_PROFILE: kernel-a
+          VACCEL_FAULT_SCENARIO: client
+          VACCEL_CONCURRENCY_TRIALS: '30'
+          QEMU_MEMORY: 2G
+          QEMU_SMP: '2'
+          QEMU_CPU: Haswell
+        run: |
+          set -euo pipefail
+          out=build/m5.6/fault-client
+          mkdir -p "$out"
+          timeout --signal=TERM --kill-after=5s 600s scripts/build-guest.sh > "$out/build.log" 2>&1
+          timeout --signal=TERM --kill-after=5s 180s bash scripts/run-qemu.sh \
+            > "$out/serial.log" 2>&1
+          python3 scripts/validate-fault-log.py client "$out/serial.log" \
+            > "$out/validation.log" 2>&1
+
+      - name: Run command allocation-failure regression
+        id: fault-command
+        if: always() && steps.inputs.outcome == 'success'
+        continue-on-error: true
+        env:
+          GUEST_CC: gcc
+          COMPAT_CC: gcc
+          VACCEL_INSTRUMENTED: '1'
+          VACCEL_PROFILE: kernel-a
+          VACCEL_FAULT_SCENARIO: command
+          VACCEL_CONCURRENCY_TRIALS: '30'
+          QEMU_MEMORY: 2G
+          QEMU_SMP: '2'
+          QEMU_CPU: Haswell
+        run: |
+          set -euo pipefail
+          out=build/m5.6/fault-command
+          mkdir -p "$out"
+          timeout --signal=TERM --kill-after=5s 600s scripts/build-guest.sh > "$out/build.log" 2>&1
+          timeout --signal=TERM --kill-after=5s 180s bash scripts/run-qemu.sh \
+            > "$out/serial.log" 2>&1
+          python3 scripts/validate-fault-log.py command "$out/serial.log" \
+            > "$out/validation.log" 2>&1
+
+      - name: Require all instrumented gates
+        if: always()
+        env:
+          KERNEL: ${{ steps.inputs.outcome }}
+          CLEAN: ${{ steps.clean.outcome }}
+          CLIENT: ${{ steps.fault-client.outcome }}
+          COMMAND: ${{ steps.fault-command.outcome }}
+        run: |
+          printf 'Pinned Kbuild preparation: %s\nClean instrumented campaign: %s\nClient allocation: %s\nCommand allocation: %s\n' \
+            "$KERNEL" "$CLEAN" "$CLIENT" "$COMMAND" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$KERNEL" = success
+          test "$CLEAN" = success
+          test "$CLIENT" = success
+          test "$COMMAND" = success
+
+      - name: Upload runtime, config, and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: m5.6-instrumented-${{ github.sha }}
+          path: |
+            build/m5.6/kernel/source.sha256
+            build/m5.6/kernel/prepare.log
+            build/m5.6/kernel/inputs.txt
+            build/m5.6/kernel/output/.config
+            build/m5.6/kernel/output/Module.symvers
+            build/m5.6/kernel-a-clean/**
+            build/m5.6/fault-client/**
+            build/m5.6/fault-command/**
+          if-no-files-found: warn
+          retention-days: 30

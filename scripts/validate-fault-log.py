@@ -23,7 +23,7 @@ def validate(scenario, path):
 	if scenario not in ('client', 'command'):
 		raise ValueError('scenario must be client or command')
 	text = Path(path).read_text(encoding='utf-8')
-	allowed = ('VACCEL_GUEST_UNAME ', 'VACCEL_INSTRUMENTATION ', 'VACCEL_FAULT ',
+	allowed = ('VACCEL_PROFILE ', 'VACCEL_GUEST_UNAME ', 'VACCEL_INSTRUMENTATION ', 'VACCEL_FAULT ',
 	           'VACCEL_FAULT_STEP ', 'VACCEL_INSTRUMENTATION_FINAL ', 'VACCEL_FAULT_FINAL ')
 	for line in text.splitlines():
 		if not line.startswith('VACCEL_'):
@@ -52,6 +52,9 @@ def validate(scenario, path):
 		raise ValueError(f'kernel diagnostic found: {findings}')
 	if text.count('kasan: KernelAddressSanitizer initialized') != 1:
 		raise ValueError('missing or duplicate KASAN initialization')
+	profiles = re.findall(r'^VACCEL_PROFILE (\S+)$', text, re.M)
+	if len(profiles) != 1 or profiles[0] not in ('ordinary', 'kernel-a'):
+		raise ValueError('missing, duplicate, or unsupported guest profile')
 	unames = re.findall(r'^VACCEL_GUEST_UNAME Linux (\S+) (\S+)$', text, re.M)
 	if unames != [('6.12.92', 'x86_64')]:
 		raise ValueError('unexpected guest kernel identity')

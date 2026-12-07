@@ -12,6 +12,7 @@ class FaultLog(unittest.TestCase):
     def validate(self, scenario, target, accepted, completed, extra='', mutation=None):
         text = ('SYNTHETIC FAULT FIXTURE - NOT RUNTIME EVIDENCE\n'
                 '[0.3] kasan: KernelAddressSanitizer initialized\n'
+                'VACCEL_PROFILE kernel-a\n'
                 'VACCEL_GUEST_UNAME Linux 6.12.92 x86_64\n'
                 'VACCEL_INSTRUMENTATION mode=instrumented debugfs=mounted kasan=boot-log-required '
                 'lockdep=active lockdep_debug_locks=1 fault_injection=available failslab=available '
@@ -95,6 +96,11 @@ class FaultLog(unittest.TestCase):
               'VACCEL_FAULT_FINAL PASS failures=0\nVACCEL_FAULT_FINAL ')),
             ('empty fault marker', lambda text: text.replace(
                 'VACCEL_FAULT scenario=', 'VACCEL_FAULT \nVACCEL_FAULT scenario=', 1)),
+            ('duplicate profile', lambda text: text.replace(
+                'VACCEL_PROFILE kernel-a',
+                'VACCEL_PROFILE kernel-a\nVACCEL_PROFILE ordinary')),
+            ('unsupported profile',
+             ('VACCEL_PROFILE kernel-a', 'VACCEL_PROFILE kernel-b')),
             ('empty instrumentation marker', lambda text: text.replace(
                 'VACCEL_INSTRUMENTATION mode=', 'VACCEL_INSTRUMENTATION \nVACCEL_INSTRUMENTATION mode=', 1)),
             ('malformed guest identity',

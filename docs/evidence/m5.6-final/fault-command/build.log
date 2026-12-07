@@ -1,0 +1,27 @@
+make: Entering directory '/tmp/linux-virtual-accelerator-m56/driver'
+make -C /home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/output/x86_64 M=/tmp/linux-virtual-accelerator-m56/driver  modules
+make[1]: Entering directory '/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/output/x86_64'
+make[1]: Leaving directory '/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/output/x86_64'
+make: Leaving directory '/tmp/linux-virtual-accelerator-m56/driver'
+make: Entering directory '/tmp/linux-virtual-accelerator-m56/userspace'
+rm -f vaccel_client vaccel_bench guest-init
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static vaccel_client.c -o vaccel_client
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static vaccel_bench.c -o vaccel_bench
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static vaccel_guest_init.c -o guest-init
+make: Leaving directory '/tmp/linux-virtual-accelerator-m56/userspace'
+make: Entering directory '/tmp/linux-virtual-accelerator-m56/tests'
+rm -f test_basic test_async test_concurrent test_invalid test_copy_fault test_saturation test_compat32 test_fault_injection
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static test_basic.c -o test_basic
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static test_async.c -o test_async
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -DTRIALS=30 -static test_concurrent.c -o test_concurrent
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static test_invalid.c -o test_invalid
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static test_copy_fault.c -o test_copy_fault
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static test_saturation.c -o test_saturation
+make: Leaving directory '/tmp/linux-virtual-accelerator-m56/tests'
+make: Entering directory '/tmp/linux-virtual-accelerator-m56/tests'
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl-i386/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -m32 -static  test_compat32.c -o test_compat32
+make: Leaving directory '/tmp/linux-virtual-accelerator-m56/tests'
+make: Entering directory '/tmp/linux-virtual-accelerator-m56/tests'
+/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc -I../include -O2 -g -std=c11 -Wall -Wextra -Werror -D_GNU_SOURCE -static test_fault_injection.c -o test_fault_injection
+make: Leaving directory '/tmp/linux-virtual-accelerator-m56/tests'
+Guest artifacts: /home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/fault-command
