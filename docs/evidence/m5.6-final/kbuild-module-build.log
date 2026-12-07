@@ -1,0 +1,10 @@
+make: Entering directory '/tmp/linux-virtual-accelerator-m56/driver'
+make -C /home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kbuild-prepare-check-with-bc M=/tmp/linux-virtual-accelerator-m56/driver  modules
+make[1]: Entering directory '/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kbuild-prepare-check-with-bc'
+  CC [M]  /tmp/linux-virtual-accelerator-m56/driver/vaccel.o
+  MODPOST /tmp/linux-virtual-accelerator-m56/driver/Module.symvers
+  CC [M]  /tmp/linux-virtual-accelerator-m56/driver/vaccel.mod.o
+  CC [M]  /tmp/linux-virtual-accelerator-m56/driver/.module-common.o
+  LD [M]  /tmp/linux-virtual-accelerator-m56/driver/vaccel.ko
+make[1]: Leaving directory '/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kbuild-prepare-check-with-bc'
+make: Leaving directory '/tmp/linux-virtual-accelerator-m56/driver'

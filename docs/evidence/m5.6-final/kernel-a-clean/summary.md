@@ -1,0 +1,9 @@
+# M4_4_LOCAL_PASS
+
+Origin: local
+Commit: 3b5dc3a79e9415b30167e3b568948f6f71604334
+Duration: 91.78 seconds
+Results: {"expected_results": 29, "observed_results": 29, "passed_results": {"module_load": 1, "device_node": 1, "test_basic": 1, "test_async": 1, "test_concurrent": 1, "test_invalid": 1, "test_compat32": 1, "test_copy_fault": 1, "module_unload": 1, "delayed_module_load": 1, "test_saturation": 1, "delayed_module_unload": 1, "load_unload_20": 1, "benchmark_module_load": 1, "benchmark": 12, "benchmark_multiclient_1": 1, "benchmark_multiclient_2": 1, "benchmark_module_unload": 1}, "concurrency": {"trials": 30, "submitters": 4, "readers": 4, "clients": 2, "requests_per_trial": 64, "queue_capacity": 64, "shared_accepted": 1920, "shared_completed": 1920, "independent_accepted": 30, "independent_completed": 30, "recovery_accepted": 30, "recovery_completed": 30, "dup_lifetime_accepted": 1, "dup_lifetime_completed": 1, "rejected": 0, "duplicates": 0, "missing": 0, "unexpected": 0, "seeds": {"first": "0x5eed0000", "last": "0x5eed001d"}}, "copy_fault": {"failed_copy_retained": 1, "retry_exactly_once": 1, "subsequent": 1}, "saturation": {"accepted": 65, "rejected": 1, "recovered": 1, "pending_close": 64}, "kernel_diagnostics": [], "instrumentation": {"mode": "instrumented", "debugfs": "mounted", "kasan": "boot-log-required", "lockdep": "active", "lockdep_debug_locks": "1", "fault_injection": "available", "failslab": "available", "fail_page_alloc": "available", "fail_function": "available", "lockdep_stats": "available"}, "instrumentation_final": 1, "kcsan": null, "kcsan_final": null, "expected_profile": "kernel-a", "expected_trials": 30, "expected_artifacts": 14, "observed_artifacts": 14, "guest_kernel_release": "6.12.92", "guest_architecture": "x86_64", "synthetic": false}
+Error: none
+
+See evidence.json and command logs for identities, exit statuses, resources, and limitations.

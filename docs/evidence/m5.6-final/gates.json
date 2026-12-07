@@ -1,0 +1,44 @@
+{
+  "schema": "linux-virtual-accelerator-final-m5/v1",
+  "candidate_tested": "3b5dc3a79e9415b30167e3b568948f6f71604334",
+  "gates": {
+    "M5_3_STREAM_READ_RACE": "PASS_STREAM_OPEN_MERGED",
+    "M5_4_KERNEL_A_INSTRUMENTED": "PASS",
+    "M5_4_KASAN": "PASS_RUNTIME_NO_DIAGNOSTICS",
+    "M5_4_LOCKDEP": "PASS_ACTIVE_DEBUG_LOCKS_ONE",
+    "M5_4_UBSAN": "PASS_INSTRUMENTED_NO_DIAGNOSTICS",
+    "M4_3_CLIENT_ALLOCATION": "PASS",
+    "M4_3_COMMAND_ALLOCATION": "PASS",
+    "M4_3_INITIALIZATION_ROLLBACK": "BLOCKED",
+    "M5_5_RUNTIME": "FAIL_STRICT_KCSAN",
+    "M5_5_KCSAN_SELFTEST": "3_OF_3_PASS_BUT_BOOT_STRICT_FAIL",
+    "M5_6_WORKFLOW_IMPLEMENTATION": "PASS_MANUAL_AND_SCHEDULED",
+    "M5_6_HOSTED_INSTRUMENTED_RUNTIME": "NOT_RUN_WORKFLOW_NOT_ON_DEFAULT_BRANCH",
+    "M5_6_HOSTED_ORDINARY_CI": "PASS_EXACT_PR_HEAD_BUILD_AND_RUNTIME",
+    "DELIBERATE_KASAN_UBSAN_SELFTESTS": "NOT_RUN",
+    "COMPLETE_SANITIZER_QUALIFICATION": "NOT_RUN",
+    "UNIVERSAL_RACE_FREEDOM": "NOT_CLAIMED",
+    "RELEASE_EXCEPTION": "PROPOSED_NOT_APPROVED",
+    "M6": "BLOCKED_OWNER_APPROVAL_REQUIRED"
+  },
+  "kernel_a_clean_campaign": {
+    "origin": "local QEMU TCG",
+    "kernel_release": "6.12.92",
+    "results": 29,
+    "artifacts": 14,
+    "trials": 30,
+    "shared_accepted": 1920,
+    "shared_completed": 1920,
+    "duplicates": 0,
+    "missing": 0,
+    "unexpected": 0,
+    "kernel_diagnostics": [],
+    "shutdown": "clean"
+  },
+  "allocation_failures": {
+    "client": {"status": "PASS", "injections": 1, "errno": "ENOMEM", "recovery": "PASS"},
+    "command": {"status": "PASS", "injections": 1, "errno": "ENOMEM", "recovery": "PASS"}
+  },
+  "overall_release_recommendation": "HOLD_PENDING_OWNER_EXCEPTION_DECISION",
+  "evidence": "docs/evidence/m5.6-final/"
+}

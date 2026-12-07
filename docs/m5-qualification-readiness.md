@@ -1,0 +1,53 @@
+# M5 qualification and release readiness
+
+Status is reported as observed; historical failures are not reclassified.
+
+**Release-readiness recommendation: hold release until the owner explicitly accepts or rejects the scoped exception below.** Keep the strict KCSAN gate failed in the qualification record either way. No historical acceptance criteria are changed.
+
+| Gate | Status | Evidence / limit |
+|---|---|---|
+| `M5_0` ordinary candidate validation | PASS | PR #5 final head ordinary hosted build/runtime checks passed. These do not qualify sanitizer behavior. |
+| `M5_3` stream-read lifetime race | PASS | `stream_open()` correction is in the merged driver; original KCSAN finding remains documented. |
+| `M5_4` Kernel A KASAN/lockdep/UBSAN instrumented workload | PASS | Fresh 6.12.92 QEMU run: 29/29 results, 14/14 validated CSVs, 30 trials, 1,920/1,920 shared completions, no duplicates/missing/unexpected work, queue recovery and module lifecycle checks passed, no kernel diagnostics. |
+| `M4_3` client allocation failure | PASS | One failslab injection attributed to `vaccel_open`; `ENOMEM`, recovery, and lifecycle validated. |
+| `M4_3` command allocation failure | PASS | One failslab injection attributed to `vaccel_submit`; `ENOMEM`, bounded queue accounting, recovery, and lifecycle validated. |
+| `M4_3` initialization rollback injection | BLOCKED | The supported kernel lacks a narrow allowlisted failure target for worker creation/device registration; broad injection remains unsuitable. |
+| `M5_5` strict KCSAN runtime | FAIL | Keep `M5_5_RUNTIME_FAIL`: the previous workload failed on the PS/2 report; after headless config, the valid self-test boot still reported `capable_wrt_inode_uidgid / kthread_data`. No post-change 100-trial campaign was run. |
+| `M5_5` KCSAN self-test function | PASS | 3/3 self-tests passed. This does not override the strict boot diagnostic or turn the runtime gate into PASS. |
+| `M5_6` instrumented workflow implementation | PASS | Separate manual and weekly workflow, pinned Linux source/config hashes, bounded kernel/QEMU runs, strict runtime/fault validators, failure artifact upload. It is not triggered by ordinary PR events. |
+| `M5_6` hosted instrumented qualification | NOT_RUN | The workflow is in an unmerged PR. Manual dispatch and schedule are available only after the workflow is present on the default branch; this task does not merge it. Local Kernel A qualification passed. |
+| `M5_6` ordinary hosted CI for PR #6 | PASS | Exact PR head passed both hosted `build` and `runtime` jobs. This is ordinary validation, not the separate instrumented workflow. |
+| Deliberate KASAN/UBSAN self-tests | NOT_RUN | KASAN boot instrumentation and UBSAN module instrumentation were verified during workload runs; no separate deliberate sanitizer self-test was executed. |
+| Complete sanitizer qualification / universal race freedom | NOT_RUN | The work does not establish either claim. KCSAN remains failed. |
+| Release acceptance exception | BLOCKED | Proposed below; not approved by the owner. |
+| M6 | BLOCKED | Do not start until the owner explicitly approves the scoped release exception. |
+
+## M5.4 Kernel A runtime details
+
+The run used the archived Kernel A image and matching build tree. The image, `.config`, and `Module.symvers` hashes match their preserved copies. The current driver module was rebuilt from candidate `3b5dc3a79e9415b30167e3b568948f6f71604334`; vermagic is `6.12.92 SMP preempt mod_unload`.
+
+The boot log reported KASAN initialized, instrumented mode, mounted debugfs, active lockdep, and `debug_locks=1` before and after the workload. `CONFIG_UBSAN=y` and UBSAN references in the rebuilt module confirm compiler instrumentation; no UBSAN or other kernel diagnostic appeared. This is a clean instrumented workload result, not a deliberate UBSAN test.
+
+The accepted/completed shared-request count was 1,920/1,920 across 30 trials, with 0 rejected, duplicate, missing, or unexpected completions. All 29 result markers and 14 CSV artifacts passed the strict validators. The workload exercised saturation/recovery, copy-fault retry, independent clients, and repeated module load/unload.
+
+The two failslab scenarios each ran in a disposable QEMU guest. Their first validators exposed that the fault parser rejected the guest's emitted `VACCEL_PROFILE` marker. The parser was corrected with a regression test; the preserved raw Kernel A logs then both passed strict validation without rerunning the guests. Separate ordinary-profile attempts and their rejected logs are also retained in the evidence bundle.
+
+## M5.5 strict KCSAN record
+
+`M5_5_RUNTIME_FAIL` remains unchanged. The `ksys_read` report led to the already-merged `stream_open()` correction. The historical hrtimer report led to the pinned upstream backport. The next boot report led to disabling PS/2 devices for the headless guest, without patching PS/2 code or relaxing KCSAN. The subsequent valid self-test boot reported a race between `capable_wrt_inode_uidgid` and `kthread_data` before `vaccel` loaded. The report remains unresolved and unfiltered. No further unrelated-kernel investigation or Kernel B campaign was performed.
+
+The first invalid self-test attempt used an initramfs without its self-test executable. Its raw log was overwritten by the next attempt. This loss is disclosed in PR #5 and is not represented as preserved raw evidence.
+
+## Proposed release acceptance exception — owner approval required
+
+**Proposal status: NOT APPROVED.** The owner may explicitly accept release of the accelerator with the remaining strict KCSAN failure documented as a kernel-level risk, based on the observed boot timing and stacks outside the accelerator. This proposal does not assert that the race is harmless, suppress or waive diagnostics in test outputs, change historical gate results, or claim M5.5 PASS.
+
+If approved, the exception should be limited to the recorded Linux 6.12.92 headless configuration and this specific remaining report. Keep the raw failing evidence, preserve the PS/2-disabled configuration and hrtimer patch identity, document that initialization rollback injection is still blocked, and make no universal race-freedom or complete-sanitizer claim. Any new report involving the accelerator or any change in its runtime behavior requires a fresh owner decision.
+
+Until explicit owner approval is recorded, do not start M6 and do not treat this proposal as release authorization.
+
+## M5.6 workflow inputs and scope
+
+`.github/workflows/m5-instrumented.yml` runs only by manual dispatch or weekly schedule. It pins the official Linux 6.12.92 source archive, Kernel A `.config`, prebuilt `bzImage`, and `Module.symvers` by SHA-256; prepares matching headers and builds only the current external module and guest; then runs the strict 30-trial workload plus both allocation-failure scenarios. It uploads the kernel identity/config, serial logs, validators, CSVs, and failure diagnostics. The ordinary per-PR workflow remains independent.
+
+The kernel source and config are hash-pinned; the hosted runner image and package repository are not a bit-for-bit pinned toolchain. Hosted instrumented execution is `NOT_RUN` until the workflow is accepted into the default branch and dispatched. The workflow’s existence alone is not runtime qualification.

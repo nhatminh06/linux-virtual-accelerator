@@ -1,0 +1,16 @@
+candidate_commit=3b5dc3a79e9415b30167e3b568948f6f71604334
+kernel_release=6.12.92
+kernel_source_archive_sha256=0fe376b7db3cac4456b38291bee4faa7091cb8befaa6f9870314f5d1282f9e3e
+kernel_source_url=https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.92.tar.xz
+kernel_config_sha256=99ed32b08b3d09403b6b124c18a5ce2b50f9fbcde4bc5f5929ddd53c90f934cb
+kernel_image_sha256=ba1f9eb99738d706ff4f462113643c73587cb4c02151cf048ee40871bbd1dda4
+module_symvers_sha256=178f1db5727a6bcc9df4fc945b2d857d3d6efecde2855d87d1452bb84af66229
+rebuilt_vaccel_module_sha256=effacd1ba2291ffb6a0254f3909c97ddf8e485e619341eb1851fd3fe4097d552
+module_vermagic=6.12.92 SMP preempt mod_unload 
+strict_run_summary=29 results; 14 artifacts; 30 trials; 1920/1920 shared completions; zero duplicates, missing, unexpected, or kernel diagnostics
+client_failslab=PASS; one injection; ENOMEM; recovery and module lifecycle PASS
+command_failslab=PASS; one injection; ENOMEM; bounded queue accounting/recovery and module lifecycle PASS
+prepared_kbuild_tree=Linux 6.12.92 modules_prepare PASS with previously verified GNU bc 1.08.2; initial local attempt retained and failed because host PATH had no bc
+prepared_kbuild_module_sha256=effacd1ba2291ffb6a0254f3909c97ddf8e485e619341eb1851fd3fe4097d552
+pinned_ci_kernel_image=.github/kernels/kernel-a-6.12.92.bzImage (sha256 ba1f9eb99738d706ff4f462113643c73587cb4c02151cf048ee40871bbd1dda4)
+pinned_ci_module_symvers=.github/kernels/kernel-a-6.12.92.Module.symvers (sha256 178f1db5727a6bcc9df4fc945b2d857d3d6efecde2855d87d1452bb84af66229)

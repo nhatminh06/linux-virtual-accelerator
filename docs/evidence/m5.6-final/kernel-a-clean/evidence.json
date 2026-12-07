@@ -1,0 +1,317 @@
+{
+  "origin": "local",
+  "profile": "kernel-a",
+  "concurrency_trials": 30,
+  "gate": "M4_4_LOCAL_PASS",
+  "commands": [
+    {
+      "argv": [
+        "make",
+        "host-test"
+      ],
+      "log": "host-tests.log",
+      "exit_status": 0,
+      "duration_seconds": 29.52611290400091
+    },
+    {
+      "argv": [
+        "bash",
+        "/tmp/linux-virtual-accelerator-m56/scripts/build-guest.sh"
+      ],
+      "log": "build.log",
+      "exit_status": 0,
+      "duration_seconds": 2.11894010600372
+    },
+    {
+      "argv": [
+        "bash",
+        "-x",
+        "/tmp/linux-virtual-accelerator-m56/scripts/run-qemu.sh"
+      ],
+      "log": "serial.log",
+      "exit_status": 0,
+      "phase": "exited",
+      "duration_seconds": 58.80661202900228
+    },
+    {
+      "argv": [
+        "bash",
+        "/tmp/linux-virtual-accelerator-m56/scripts/validate-guest-log.sh",
+        "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/serial.log",
+        "kernel-a",
+        "30"
+      ],
+      "log": "validation.log",
+      "exit_status": 0,
+      "duration_seconds": 0.41572590300347656
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "/tmp/linux-virtual-accelerator-m56/scripts/extract-guest-results.py",
+        "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/serial.log",
+        "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts",
+        "kernel-a",
+        "30"
+      ],
+      "log": "extraction.log",
+      "exit_status": 0,
+      "duration_seconds": 0.41465574799804017
+    }
+  ],
+  "host": {
+    "uname": {
+      "system": "Linux",
+      "node": "cachyos-x8664",
+      "release": "7.3.4-1-cachyos",
+      "version": "#1 SMP PREEMPT_DYNAMIC Sat, 14 Nov 2026 01:48:02 +0000",
+      "machine": "x86_64",
+      "processor": ""
+    },
+    "os_release": {
+      "NAME": "CachyOS Linux",
+      "ID": "cachyos",
+      "PRETTY_NAME": "CachyOS",
+      "ID_LIKE": "arch",
+      "BUILD_ID": "rolling",
+      "ANSI_COLOR": "38;2;23;147;209",
+      "HOME_URL": "https://cachyos.org/",
+      "DOCUMENTATION_URL": "https://wiki.cachyos.org/",
+      "SUPPORT_URL": "https://discuss.cachyos.org/",
+      "BUG_REPORT_URL": "https://github.com/cachyos",
+      "PRIVACY_POLICY_URL": "https://terms.archlinux.org/docs/privacy-policy/",
+      "LOGO": "cachyos"
+    }
+  },
+  "timeouts_seconds": {
+    "build": 600,
+    "boot": 180,
+    "execution": 300
+  },
+  "limits": [
+    "QEMU TCG validates software control paths, not hardware performance.",
+    "No sanitizer campaign; hosted qualification requires exact candidate SHA."
+  ],
+  "git_commit": "3b5dc3a79e9415b30167e3b568948f6f71604334",
+  "git_status": "",
+  "kernel": {
+    "release": "6.12.92",
+    "image": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/kernel-a-final/artifacts/kernel-a.bzImage",
+      "sha256": "ba1f9eb99738d706ff4f462113643c73587cb4c02151cf048ee40871bbd1dda4"
+    },
+    "build_tree": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/output/x86_64",
+    "config": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/output/x86_64/.config",
+      "sha256": "99ed32b08b3d09403b6b124c18a5ce2b50f9fbcde4bc5f5929ddd53c90f934cb"
+    },
+    "module_symvers": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/output/x86_64/Module.symvers",
+      "sha256": "178f1db5727a6bcc9df4fc945b2d857d3d6efecde2855d87d1452bb84af66229"
+    }
+  },
+  "fault_injection": {
+    "gate": "M4_3_NOT_RUN",
+    "performed": false,
+    "facilities": {
+      "FAULT_INJECTION": true,
+      "FAILSLAB": true,
+      "FAIL_PAGE_ALLOC": true,
+      "FUNCTION_ERROR_INJECTION": true
+    },
+    "targets": [
+      "open:kzalloc(client)",
+      "submit:kmalloc(command)",
+      "completion:embedded ring (no allocation)",
+      "init:kthread_run"
+    ],
+    "triggered": [],
+    "observed_errors": [],
+    "recovery_verified": false
+  },
+  "toolchain": {
+    "native": "gcc (GCC) 16.2.1 20260810\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "compat": "gcc (GCC) 16.2.1 20260810\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "module": "gcc (GCC) 16.2.1 20260810\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "qemu": "QEMU emulator version 11.1.3\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+  },
+  "cpu_count": 12,
+  "memory": "MemTotal:       16082416 kB\nMemFree:         1816216 kB\nMemAvailable:    9116556 kB\nBuffers:              36 kB\nCached:          7018992 kB\nSwapCached:          824 kB\nActive:          2292924 kB\nInactive:        6459272 kB\nActive(anon):    1434296 kB\nInactive(anon):   451148 kB\nActive(file):     858628 kB\nInactive(file):  6008124 kB\nUnevictable:       35580 kB\nMlocked:              64 kB\nSwapTotal:      16081916 kB\nSwapFree:        6526800 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:              1116 kB\nWriteback:             0 kB\nAnonPages:       1731524 kB\nMapped:           370312 kB\nShmem:            152076 kB\nKReclaimable:     776152 kB\nSlab:            1285588 kB\nSReclaimable:     776152 kB\nSUnreclaim:       509436 kB\nKernelStack:       16496 kB\nPageTables:        85052 kB\nSecPageTables:      2056 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    24123124 kB\nCommitted_AS:   18316660 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:      176084 kB\nVmallocChunk:          0 kB\nPercpu:            17088 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:    819200 kB\nShmemHugePages:    77824 kB\nShmemPmdMapped:        0 kB\nFileHugePages:         0 kB\nFilePmdMapped:         0 kB\nCmaTotal:              0 kB\nCmaFree:               0 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nGPUActive:             0 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:    13388104 kB\nDirectMap2M:     3104768 kB\nDirectMap1G:     1048576 kB\n",
+  "guest_environment": {
+    "KDIR": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/output/x86_64",
+    "KERNEL_IMAGE": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/guest/bzImage",
+    "GUEST_CC": "/home/pnmynh/Projects/linux-virtual-accelerator/build/musl/bin/musl-gcc",
+    "COMPAT_CC": "/home/pnmynh/Projects/linux-virtual-accelerator/build/musl-i386/bin/musl-gcc",
+    "GUEST_BUILD_DIR": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/guest",
+    "QEMU_MEMORY": "2G",
+    "QEMU_SMP": "2",
+    "QEMU_CPU": "Haswell",
+    "VACCEL_PROFILE": "kernel-a",
+    "VACCEL_CONCURRENCY_TRIALS": "30",
+    "QEMU_APPEND": "",
+    "INITRAMFS_IMAGE": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/guest/initramfs.cpio.gz"
+  },
+  "module": {
+    "path": "/tmp/linux-virtual-accelerator-m56/driver/vaccel.ko",
+    "sha256": "effacd1ba2291ffb6a0254f3909c97ddf8e485e619341eb1851fd3fe4097d552",
+    "vermagic": "6.12.92 SMP preempt mod_unload"
+  },
+  "initramfs": {
+    "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/guest/initramfs.cpio.gz",
+    "sha256": "cce57376a0509d84f2597ad61a9173b2b9a00c9101aca4589ceb4dc1842f3211"
+  },
+  "booted_image": {
+    "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/guest/bzImage",
+    "sha256": "ba1f9eb99738d706ff4f462113643c73587cb4c02151cf048ee40871bbd1dda4"
+  },
+  "results": {
+    "expected_results": 29,
+    "observed_results": 29,
+    "passed_results": {
+      "module_load": 1,
+      "device_node": 1,
+      "test_basic": 1,
+      "test_async": 1,
+      "test_concurrent": 1,
+      "test_invalid": 1,
+      "test_compat32": 1,
+      "test_copy_fault": 1,
+      "module_unload": 1,
+      "delayed_module_load": 1,
+      "test_saturation": 1,
+      "delayed_module_unload": 1,
+      "load_unload_20": 1,
+      "benchmark_module_load": 1,
+      "benchmark": 12,
+      "benchmark_multiclient_1": 1,
+      "benchmark_multiclient_2": 1,
+      "benchmark_module_unload": 1
+    },
+    "concurrency": {
+      "trials": 30,
+      "submitters": 4,
+      "readers": 4,
+      "clients": 2,
+      "requests_per_trial": 64,
+      "queue_capacity": 64,
+      "shared_accepted": 1920,
+      "shared_completed": 1920,
+      "independent_accepted": 30,
+      "independent_completed": 30,
+      "recovery_accepted": 30,
+      "recovery_completed": 30,
+      "dup_lifetime_accepted": 1,
+      "dup_lifetime_completed": 1,
+      "rejected": 0,
+      "duplicates": 0,
+      "missing": 0,
+      "unexpected": 0,
+      "seeds": {
+        "first": "0x5eed0000",
+        "last": "0x5eed001d"
+      }
+    },
+    "copy_fault": {
+      "failed_copy_retained": 1,
+      "retry_exactly_once": 1,
+      "subsequent": 1
+    },
+    "saturation": {
+      "accepted": 65,
+      "rejected": 1,
+      "recovered": 1,
+      "pending_close": 64
+    },
+    "kernel_diagnostics": [],
+    "instrumentation": {
+      "mode": "instrumented",
+      "debugfs": "mounted",
+      "kasan": "boot-log-required",
+      "lockdep": "active",
+      "lockdep_debug_locks": "1",
+      "fault_injection": "available",
+      "failslab": "available",
+      "fail_page_alloc": "available",
+      "fail_function": "available",
+      "lockdep_stats": "available"
+    },
+    "instrumentation_final": 1,
+    "kcsan": null,
+    "kcsan_final": null,
+    "expected_profile": "kernel-a",
+    "expected_trials": 30,
+    "expected_artifacts": 14,
+    "observed_artifacts": 14,
+    "guest_kernel_release": "6.12.92",
+    "guest_architecture": "x86_64",
+    "synthetic": false
+  },
+  "serial_log": {
+    "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/serial.log",
+    "sha256": "5068263b8d99aaf724ccf8bda23517855e67b7bbcae89294036bd0845d59d3ac"
+  },
+  "artifacts": {
+    "depth1-trial1.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth1-trial1.csv",
+      "sha256": "fd7d1d928e08fc369f691aac467eb1262e5050cb1f99d4b97845dde94db64e6f"
+    },
+    "depth1-trial2.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth1-trial2.csv",
+      "sha256": "b7564eb7ba3ef9a8edec0460b5a546c541f16e8f14f9a5098f56987cc9190793"
+    },
+    "depth1-trial3.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth1-trial3.csv",
+      "sha256": "3eeb0aeed8fb7a29bea15c48ad6e314740af1ee762eff3b246a484cfdfbc3e24"
+    },
+    "depth32-trial1.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth32-trial1.csv",
+      "sha256": "44aae5ccfaef114008c51cfc320bb5a6e66fb8477cfce5be860c6e945a59a187"
+    },
+    "depth32-trial2.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth32-trial2.csv",
+      "sha256": "e53a13e4f82317682200eff98437bc7af85ad944b4692bc4cb2e8d9f3046fd5b"
+    },
+    "depth32-trial3.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth32-trial3.csv",
+      "sha256": "d1f2908f790135fe789f7455796f2b01a8d80744d1f55e4705a5a8a9e29eca68"
+    },
+    "depth64-trial1.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth64-trial1.csv",
+      "sha256": "f7eae812b7395f5d2e4aa8b6c0a6962ce45363c1325605f4895167ccc9c12074"
+    },
+    "depth64-trial2.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth64-trial2.csv",
+      "sha256": "3a6897d5e15661eecb092fdf4aa7aec5f43c1f488fbe1671e8adb24385a89185"
+    },
+    "depth64-trial3.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth64-trial3.csv",
+      "sha256": "aea4e5408164a22ca8c892a490c5bccc4180a1684f1368e9dcd98f5dc6904f2b"
+    },
+    "depth8-trial1.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth8-trial1.csv",
+      "sha256": "fc203b2c19afe2c132d158936d477bc97dd6583e49dc6497befc7b399fca7578"
+    },
+    "depth8-trial2.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth8-trial2.csv",
+      "sha256": "5baa46cd5fbb25a544f26016ddc3510e6877d67b5bdf7e4eb6304c591c90397c"
+    },
+    "depth8-trial3.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/depth8-trial3.csv",
+      "sha256": "79049877e43499e070fa42604426afe2c6d3faf8afbe7bcb04b725ec7574222b"
+    },
+    "multiclient-1.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/multiclient-1.csv",
+      "sha256": "5ae5ebba8537ee3b64980a39ff646affc4c1322cd16e976aa4161b366f02d1a0"
+    },
+    "multiclient-2.csv": {
+      "path": "/home/pnmynh/Projects/linux-virtual-accelerator/.m5-kernel/qualification/m5.6-final/kernel-a-clean/artifacts/multiclient-2.csv",
+      "sha256": "165a7c38ba7958a9ddd652c1aebd6c3f71de1731a34b7317ebcb915b10e34bde"
+    }
+  },
+  "duration_seconds": 91.78060216500307,
+  "resources": {
+    "children_max_rss_kib": 755100,
+    "children_user_seconds": 62.134177,
+    "children_system_seconds": 2.902116
+  }
+}
