@@ -120,13 +120,17 @@ not an ordinary PR gate. Both upload evidence and failure diagnostics.
 - [Validation record](docs/validation.md)
 - [Current qualification and evidence manifest](docs/qualification.md)
 - [Independent audit](docs/audit-summary.md)
+- [Final release audit](docs/release-audit.md)
 - [Performance](docs/performance.md)
 - [Limitations](docs/limitations.md)
 - [Learning guide](docs/learning-guide.md)
+- [Four-minute evidence demo](docs/demo.md)
+- [Proposed v1.0.0 release notes](docs/release-notes-v1.0.0.md)
 
 ## License
 
-The repository is licensed under the [MIT License](LICENSE), except
-`driver/vaccel.c`, which is dual-licensed under your choice of MIT or
-GPL-2.0-only. Its `MODULE_LICENSE("Dual MIT/GPL")` metadata reports that choice
-to the Linux module loader; the SPDX identifier in the source is authoritative.
+Project-owned files are covered by the [MIT License](LICENSE), except
+`driver/vaccel.c`, which is dual-licensed MIT or GPL-2.0-only as its SPDX line
+states. The committed Linux 6.12.92 Kernel A binary and matching build
+metadata are upstream Linux material under the kernel's GPLv2 terms, **not**
+the project's MIT license. See [source and redistribution details](docs/kernel-source.md).

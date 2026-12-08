@@ -155,3 +155,26 @@ third-party skills were not activated.
   hashes in `engineering-skills.json`; no reinstall or project dependency was
   needed. The official sources, versions, and compatibility limits in the table
   above remain accurate for this pass.
+
+## M7 release-preparation usage
+
+- **Superpowers v7.0.2:** verification-before-completion required fresh main/tree,
+  artifact, checksum, test, documentation-link, and PR-CI evidence before
+  readiness claims. The source and release documents were audited against
+  executable paths and hosted logs; no separate reviewer agent was used.
+- **Ponytail 5.3.3:** kept the driver, UAPI, kernel configs, validators, and CI
+  frozen; reused the existing QEMU evidence and analysis. No new demo guest or
+  kernel rebuild was introduced.
+- **Graphify 0.9.92:** queried the worker, submit, read, poll, and close graph to
+  locate audit paths, then verified ownership and locking in current source.
+- **Napkin 6.0.0:** preserved the evidence-isolation rule and added the
+  corresponding-source packaging lesson.
+- **OpenAI security-best-practices, pinned commit
+  `49f948faa9258a0c61caceaf225e179651397431`:** confirmed the installed
+  references still do not cover Linux kernel C, Python CLI, shell, or Actions.
+  No framework rule was applied or claimed; secret patterns and trust-boundary
+  behavior were checked directly.
+- **Installation and compatibility:** existing skill files matched the pinned
+  hashes in `engineering-skills.json`; no official-source download or reinstall
+  was necessary. The generated Graphify graph is navigational, not runtime
+  proof.

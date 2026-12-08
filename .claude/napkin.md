@@ -16,6 +16,8 @@ Keep high-value repeatable guidance, dated with explicit actions; at most ten it
    Do instead: assign each run a fresh evidence path before launching it; if an overwrite occurs, disclose the loss and retain a factual summary.
 6. **[2026-12-07] Hosted Actions artifacts expire.**
    Do instead: verify archive SHA256 and internal CSV/log hashes, preserve both ZIPs outside disposable worktrees, and commit small raw benchmark CSVs when public reproduction needs them.
+7. **[2026-12-08] A kernel binary needs source packaging beyond a URL.**
+   Do instead: verify the exact upstream archive and config, distinguish patched experiments, prepare source/build/license material with SHA256SUMS, and publish source alongside any binary release asset.
 
 ## Shell and tool reliability
 1. **[2026-12-06] GNU make wraps recipe failures.**

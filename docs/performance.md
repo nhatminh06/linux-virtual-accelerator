@@ -17,7 +17,9 @@ The final non-instrumented [main run 47890716629](https://github.com/nhatminh06/
 
 Higher depth raised asynchronous latency substantially while throughput rose from depth 1 to 32 and then levelled off in this campaign. Synchronous latency was roughly 10 µs at p50 across depths. The two concurrent clients reported separate async p50/p95/p99 values of **673.637/1,189.216/1,383.326 µs** and **703.466/1,240.644/1,384.061 µs**, with separate 21,516 and 19,233 commands/s windows. Their throughput values must not be added as an aggregate rate because the harness records independent start/end windows. Their different tail latencies and rates show contention and scheduling variation; one paired TCG run does not isolate a cause.
 
-Synchronous latency covers ioctl entry through return; asynchronous latency covers submit through completion read, including queue wait. `CLOCK_MONOTONIC` timestamps and throughput include QEMU TCG, host scheduling, and guest overhead. These are **not** GPU results, physical accelerator performance, CUDA results, or evidence of speedup over another implementation. The KASAN/UBSAN/lockdep campaign is [qualification evidence](qualification.md), not a performance baseline. Earlier 2026-11 measurements remain [historical](validation.md).
+Synchronous latency is timed immediately before and after the add ioctl;
+asynchronous latency is timed immediately before submit and after its matching
+completion read, including queue wait. `CLOCK_MONOTONIC` timestamps and throughput include QEMU TCG, host scheduling, and guest overhead. These are **not** GPU results, physical accelerator performance, CUDA results, or evidence of speedup over another implementation. The KASAN/UBSAN/lockdep campaign is [qualification evidence](qualification.md), not a performance baseline. Earlier 2026-11 measurements remain [historical](validation.md).
 
 ## Reproduce the analysis
 

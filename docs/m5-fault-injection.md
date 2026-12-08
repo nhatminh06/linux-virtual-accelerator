@@ -63,12 +63,13 @@ path, the expected errno and request accounting, active lockdep before and
 after, recovery, lifecycle, and clean shutdown. A failure without target stack
 attribution is rejected.
 
-With the current optimized GCC build, `vaccel_submit` is inlined into
-`vaccel_ioctl`. The command fault stack therefore reports
-`vaccel_ioctl+0x140/0x600 [vaccel]`; `objdump` resolves the corresponding module
-instruction to the `kmalloc` call in the submit path. Kernel `DEBUG_INFO_NONE`
-means `addr2line` cannot expand the inline frame, so the validator accepts this
-specific observed module frame and must be remapped if compiler output changes.
+**Historical pre-PR #8 build:** optimized GCC inlined `vaccel_submit` into
+`vaccel_ioctl`; the then-current validator accepted an observed
+`vaccel_ioctl+0x140/0x600 [vaccel]` offset after `objdump` attribution. That
+compiler-dependent offset is no longer accepted. The qualified driver marks
+`vaccel_submit` `noinline __noclone`, and the current fault validator requires
+a named `vaccel_submit+0x…` stack frame for command allocation failure. The
+client case continues to require `vaccel_open+0x…`.
 
 For command allocation, the guest verifies the failed submit returns `ENOMEM`
 with no completion, admits all 64 queue slots after injection is disabled,
