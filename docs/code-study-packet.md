@@ -2,6 +2,11 @@
 
 Repository baseline: `622036824f91529a4cc73016a30e6ed9470aa41e`
 
+This is a historical study packet for that baseline. The current guest runs
+seven native/compat tests, including `test_copy_fault`; use the
+[current testing](testing.md) and [qualification](qualification.md) pages for
+release claims.
+
 This packet is derived from the source at that commit. Statements labeled
 **Observed** describe code or recorded results. Statements labeled **Inferred**
 explain consequences of that code. The inference is not presented as a separate
