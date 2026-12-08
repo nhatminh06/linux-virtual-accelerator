@@ -1,5 +1,9 @@
 # Concurrency and ownership
 
+The current [qualification matrix](qualification.md) verifies these ownership
+invariants under 30 shared-descriptor trials per hosted campaign. Strict KCSAN
+remains failed under the separately documented boot-time report.
+
 Shared command FIFO state is protected by `command_lock`, a spinlock held only
 for index/count updates. It is never held during allocation, user copies,
 computation, mutex acquisition, or sleep. Each open fd has a client mutex that

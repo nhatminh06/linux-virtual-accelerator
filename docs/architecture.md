@@ -1,5 +1,17 @@
 # Architecture
 
+This describes the driver in the [qualified main candidate](qualification.md).
+It is a software-only character-device control path; no GPU, DMA, PCIe, or CUDA
+hardware path is present.
+
+```mermaid
+flowchart LR
+    U[Userspace file descriptor] -->|ioctl submit| Q[64-entry global FIFO]
+    Q --> W[One kernel worker]
+    W --> R[Per-open completion ring]
+    R -->|read and poll| U
+```
+
 `vaccel.c` registers a misc device, which supplies the dynamic minor and creates
 `/dev/vaccel` through devtmpfs. The UAPI uses fixed-width Linux types and has
 12-byte compute, 24-byte submit, and 32-byte completion records.

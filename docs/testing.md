@@ -1,5 +1,9 @@
 # Testing
 
+For the current hosted result and accepted limitations, use the
+[qualification matrix](qualification.md). Dated 2026-11 results below are
+historical and do not describe the current candidate.
+
 Host compile checks build userspace with `-Wall -Wextra -Werror` and build the
 module through kbuild. Runtime testing is guest-only.
 
@@ -32,7 +36,8 @@ an optional argument. Synthetic input proves harness behavior only.
 The 2026-11-09 final run added a static i386 musl test. The 64-bit guest had
 `CONFIG_COMPAT=y` and `CONFIG_IA32_EMULATION=y`; the binary was verified as
 ELF32 before boot and passed both ioctl paths at runtime. All 28 baseline orchestration
-markers passed; M4 adds one explicit copy-fault marker, while retaining the 28 prior expected result names and 14 historical artifact paths.
+markers passed in that historical campaign; M4 later added one explicit copy-fault
+marker, producing the current 29-result protocol and 14 artifact paths.
 
 ## Reproducible host and runtime checks
 

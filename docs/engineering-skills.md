@@ -129,3 +129,29 @@ third-party skills were not activated.
   claimed.
 - **Installation:** existing official-source skill installations were reused;
   no installer or dependency change was needed.
+
+## M6-B evidence and documentation usage
+
+- **Superpowers v7.0.2:** verification-before-completion guided exact SHA,
+  archive, serial, fault, CSV, and output checks before recording M5 closure.
+  The user's one-pass instruction supplied the execution method; no separate
+  design or implementation approval cycle was inserted.
+- **Ponytail 5.3.3:** reused the existing `analysis.py`, validators, and hosted
+  campaigns; the driver, UAPI, runtime harness, and CI remain unchanged. The
+  documentation PR carries only the 14 ordinary raw CSVs, not large ZIPs.
+- **Graphify 0.9.92:** queried the existing ownership/worker/read graph for
+  architecture navigation, then checked the current `driver/vaccel.c` source
+  before writing the diagram. Graph edges were not treated as proof of runtime
+  results.
+- **Napkin 6.0.0:** retained the exact-commit evidence gate and added a
+  recurring rule for preserving hosted archives outside disposable worktrees.
+- **OpenAI security-best-practices, pinned commit
+  `49f948faa9258a0c61caceaf225e179651397431`:** inspected its scope and
+  reference inventory. It has Python web-framework, JS/TS web, and Go backend
+  guidance, with no applicable Linux kernel C, Python CLI, shell, or CI reference.
+  Secret and workflow checks were performed directly; no unsupported skill
+  coverage is claimed.
+- **Installation:** all five existing skill installations matched the recorded
+  hashes in `engineering-skills.json`; no reinstall or project dependency was
+  needed. The official sources, versions, and compatibility limits in the table
+  above remain accurate for this pass.
